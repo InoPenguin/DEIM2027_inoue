@@ -7,16 +7,8 @@ import numpy as np
 import torch
 
 from tankyu.toy.env import fixed_n_split, play
-from tankyu.toy.evaluation import evaluate, interaction_share, positional_probe, topsim
+from tankyu.toy.evaluation import evaluate, interaction_share, positional_probe
 from tankyu.toy.models import SENDERS, Receiver, make_sender, reinit
-
-OPTIMIZERS = {
-    "adam": lambda ps, lr: torch.optim.Adam(ps, lr=lr),
-    "sgd": lambda ps, lr: torch.optim.SGD(ps, lr=lr),
-    "sgdm": lambda ps, lr: torch.optim.SGD(ps, lr=lr, momentum=0.9),
-    "rmsprop": lambda ps, lr: torch.optim.RMSprop(ps, lr=lr),
-    "adamw": lambda ps, lr: torch.optim.AdamW(ps, lr=lr, weight_decay=0.01),
-}
 
 
 # 1試行の学習と評価、結果を json に書く
@@ -30,7 +22,6 @@ def main(argv=None):
     p.add_argument("--updates", type=int, default=10000)
     p.add_argument("--batch", type=int, default=256)
     p.add_argument("--hidden", type=int, default=64)
-    p.add_argument("--optimizer", choices=list(OPTIMIZERS), default="adam")
     p.add_argument("--lr", type=float, default=1e-3)
     p.add_argument("--entropy", type=float, default=0.01)
     p.add_argument("--reward", choices=["all", "partial"], default="all")
@@ -51,7 +42,7 @@ def main(argv=None):
     sender = make_sender(args.sender, K * n, n, args.hidden)
     receiver = Receiver(n, K, n, args.hidden)
     L = ends[-1]
-    opt = {id(m): OPTIMIZERS[args.optimizer](m.parameters(), args.lr) for m in (sender, receiver)}
+    opt = {id(m): torch.optim.Adam(m.parameters(), lr=args.lr) for m in (sender, receiver)}
     curve, train_successes = [], []
     t0 = time.time()
     for step in range(1, args.updates + 1):
@@ -71,15 +62,13 @@ def main(argv=None):
         if args.receiver_reset_every and step % args.receiver_reset_every == 0 \
                 and step <= args.updates - args.receiver_reset_every:
             reinit(receiver)
-            opt[id(receiver)] = OPTIMIZERS[args.optimizer](receiver.parameters(), args.lr)
+            opt[id(receiver)] = torch.optim.Adam(receiver.parameters(), lr=args.lr)
         if step % args.eval_every == 0 or step == args.updates:
             curve.append({"update": step, "seen": evaluate(sender, receiver, train, n, ends, samples=20)["both"],
                           "unseen": evaluate(sender, receiver, test, n, ends, samples=20)["both"] if test else None})
 
-    ts = topsim(sender, n, K, L)
     result = {"args": vars(args), "train_tasks": train, "test_tasks": test,
               "seen": evaluate(sender, receiver, train, n, ends), "unseen": evaluate(sender, receiver, test, n, ends),
-              "topsim": ts,
               "probe": positional_probe(sender, train, test, n, K, L, n),
               "interaction_share": interaction_share(sender, train, n, L),
               "curve": curve, "train_successes": train_successes, "seconds": time.time() - t0}
@@ -90,7 +79,7 @@ def main(argv=None):
     with open(args.out, "w") as f:
         json.dump(result, f, indent=1)
     un = f"{result['unseen']['both']:.2f}" if test else "-"
-    print(f"{args.out}: seen={result['seen']['both']:.2f} unseen={un} topsim={ts:.2f} "
+    print(f"{args.out}: seen={result['seen']['both']:.2f} unseen={un} "
           f"interaction={result['interaction_share']:.3f} successes={sum(train_successes)} ({result['seconds']:.0f}s)")
 
 

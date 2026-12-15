@@ -329,114 +329,17 @@ def inter_of(r):
     return float(np.mean(r["interaction_share"]))
 
 
-# topsim の値
-def topsim_of(r):
-    return float(np.mean(r["topsim"]))
-
-
-JA = {"gru": "GRU", "gru1": "GRU（入力1回）", "linear": "線形", "spec": "非拡大線形", "orth": "直交"}
-
-
-# 平均 ± SD の表示
-def mssd(v):
-    v = np.asarray(v, float)
-    if len(v) == 0:
-        return "—"
-    return f"{v.mean():.3f} ± {v.std(ddof=1):.3f}" if len(v) > 1 else f"{v.mean():.3f}（1試行）"
-
-
-# 構造の指標の表の1行
-def struct_row(ok):
-    return (f"{mssd([topsim_of(r) for r in ok])} | {mssd([probe_of(r, 'ing') for r in ok])} | "
-            f"{mssd([probe_of(r, 'goal') for r in ok])} | {mssd([inter_of(r) for r in ok])}")
-
-
-# 表の数値（tables.md）
-def tables():
-    T = ["# 表の数値（網羅率 75%）", "",
-         "K=2、n=4,5,6,7、学習に使う組み合わせ 12 / 19 / 27 / 37 通り（網羅率 75%、"
-         "シードごと）。成功 = 既知の正解率 ≥ 0.9。未知 = 訓練にない組み合わせで両属性とも正解した割合（greedy）。SD は ddof=1。"
-         "作成：`tankyu/figs/base.py`。", ""]
-    T += ["## 表2：d=0 における既知・未知の正解率", "",
-          "両者逐次、シード 1–50（各セル50試行）。平均 ± SD。", "",
-          "| n | Sender | 既知 | 未知 | 成功 / 試行 |", "|---|---|---|---|---|"]
-    for n in NS:
-        for sn in ORDER:
-            rs = runs(std(sn, n, 1, S50))
-            se, un = vals(rs, "seen"), vals(rs, "unseen")
-            T.append(f"| {n} | {JA[sn]} | {mssd(se)} | {mssd(un)} | {int((se >= .9).sum())} / {len(rs)} |")
-    T += ["", "## 表3：d=0 における成功試行の記号列の構造", "",
-          "両者逐次、n=4–7 をまとめて、シード 1–50 の成功試行。位置プローブは未知の組み合わせでの正解率（素材・ゴールそれぞれ、"
-          "偶然 1/n）。交互作用率 = 加法モデルで説明できない分散の割合。平均 ± SD。", "",
-          "| Sender | 成功試行（n=4/5/6/7） | topsim | 位置プローブ 素材 | 位置プローブ ゴール | 交互作用率 |",
-          "|---|---|---|---|---|---|"]
-    for sn in ORDER:
-        ok = [(n, r) for n in NS for r in runs(std(sn, n, 1, S50)).values() if r["seen"]["both"] >= .9]
-        by = "/".join(str(sum(x[0] == n for x in ok)) for n in NS)
-        T.append(f"| {JA[sn]} | {len(ok)}（{by}） | {struct_row([r for _, r in ok])} |")
-    T += ["", "## 表4：最適化手法の比較（d=0）", "",
-          "両者逐次、シード 1–10（各10試行）。学習率はこれまでと同じ（事前に決めた規則で選んだもの）。入力1回 GRU は Adam と "
-          "SGD だけ。", "",
-          "| n | Sender | 最適化（学習率） | 成功 / 試行 | 成功試行の未知 | 未知（全試行の平均） |", "|---|---|---|---|---|---|"]
-    OPTS = (("Adam (1e-3)", None), ("AdamW (1e-3)", "adamw"), ("RMSprop (3e-3)", "rmsprop"),
-            ("SGD+momentum (0.1)", "sgdm"), ("SGD (1)", "sgd"))
-    agg = {}
-    for n in NS:
-        for sn in ("gru", "gru1", "linear", "spec", "orth"):
-            for lab, o in OPTS:
-                if sn == "gru1" and o not in (None, "sgd"):
-                    continue
-                src = std(sn, n, 1, S10) if o is None else pn(f"c75_opt_{o}", c75(n, sn), 1, S10)
-                rs = runs(src)
-                se, un = vals(rs, "seen"), vals(rs, "unseen")
-                agg.setdefault((sn, lab), []).extend(zip(se, un))
-                T.append(f"| {n} | {JA[sn]} | {lab} | {int((se >= .9).sum())} / {len(rs)} | {mssd(un[se >= .9])} | "
-                         f"{un.mean() if len(un) else float('nan'):.3f} |")
-    T += ["", "n=4–7 をまとめると：", "", "| Sender | 最適化（学習率） | 成功 / 試行 | 成功試行の未知 | 未知（全試行の平均） |",
-          "|---|---|---|---|---|"]
-    for (sn, lab), v in agg.items():
-        se, un = np.array([a for a, _ in v]), np.array([b for _, b in v])
-        T.append(f"| {JA[sn]} | {lab} | {int((se >= .9).sum())} / {len(v)} | {mssd(un[se >= .9])} | {un.mean():.3f} |")
-    T += ["", "## 表5：遷移行列の制約の比較（d=0〜2、n=4–7 の12条件、シード 1–50）", "",
-          "両者逐次、各条件50試行。未知は全試行の平均 ± SD。", "",
-          "| Sender | d | 成功 / 試行 | 未知（全試行） | 成功試行の未知 |", "|---|---|---|---|---|"]
-    for sn in ORDER:
-        for nd in (0, 1, 2, "all"):
-            nds = (0, 1, 2) if nd == "all" else (nd,)
-            rs = [r for n in NS for x in nds for r in runs(std(sn, n, x + 1, S50)).values()]
-            se = np.array([r["seen"]["both"] for r in rs])
-            un = np.array([r["unseen"]["both"] for r in rs])
-            T.append(f"| {JA[sn]} | {'0–2 まとめ' if nd == 'all' else nd} | {int((se >= .9).sum())} / {len(rs)} | "
-                     f"{mssd(un)} | {mssd(un[se >= .9])} |")
-    T += ["", "## 記号列の構造を d ごとに", "",
-          "両者逐次、n=4–7 をまとめて、シード 1–50 の成功試行。平均 ± SD。", "",
-          "| d | Sender | 成功試行（n=4/5/6/7） | topsim | 位置プローブ 素材 | 位置プローブ ゴール | 交互作用率 |",
-          "|---|---|---|---|---|---|---|"]
-    for nd in (0, 1, 2):
-        for sn in ORDER:
-            ok = [(n, r) for n in NS for r in runs(std(sn, n, nd + 1, S50)).values() if r["seen"]["both"] >= .9]
-            by = "/".join(str(sum(x[0] == n for x in ok)) for n in NS)
-            T.append(f"| {nd} | {JA[sn]} | {len(ok)}（{by}） | {struct_row([r for _, r in ok])} |")
-    open(f"{OUT}/tables.md", "w").write("\n".join(T) + "\n")
-
-
-# 入口（--only で作るものを選ぶ）
+# 入口：図6 の元データ
 def main():
     global NEW, OUT
     p = argparse.ArgumentParser()
     p.add_argument("--new", default="results/toy")
     p.add_argument("--out", default="Graph/build/base")
-    p.add_argument("--only", default="", help="comma-separated parts: geometry,tables")
     a = p.parse_args()
     NEW = a.new.rstrip("/")
     OUT = a.out
     os.makedirs(OUT, exist_ok=True)
-    only = set(filter(None, a.only.split(",")))
-    want = lambda k: not only or k in only
-    if want("geometry"):
-        rq3_geometry()
-    if want("tables"):
-        tables()
+    rq3_geometry()
 
 
 if __name__ == "__main__":

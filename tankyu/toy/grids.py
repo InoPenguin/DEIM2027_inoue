@@ -59,10 +59,6 @@ GRIDS = {
     "f12_part_d45": (conds(N12 + K12), [4, 5], S50, PART),
     "f12_part_d68": (conds(N12), [6, 7, 8], S50, PART),
 }
-for _o, _lr in {"adamw": "0.001", "sgd": "1", "sgdm": "0.1", "rmsprop": "0.003"}.items():
-    _s = ("gru", "orth_nofb", "lin_nofb", "spec_nofb") + (("gru1",) if _o == "sgd" else ())
-    GRIDS[f"c75_opt_{_o}"] = (conds(C75, _s), [1], S10, SAVE + ["--optimizer", _o, "--lr", _lr])
-
 
 # 試行の重さの目安（重いものから先に流す）
 def cost(cmd):
