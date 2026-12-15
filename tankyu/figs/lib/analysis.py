@@ -10,7 +10,9 @@ import torch
 from matplotlib.colors import ListedColormap
 from matplotlib.lines import Line2D
 
-from tankyu.toy.game import LinearSender, Sender, interaction_share, onehot_tasks
+from tankyu.toy.env import onehot_tasks
+from tankyu.toy.evaluation import interaction_share
+from tankyu.toy.models import LinearSender, Sender
 
 R, MODELS, OUT = "results/toy", None, "results/paper_toy"
 ORDER = ("gru", "linear", "spec", "orth")

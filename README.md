@@ -17,7 +17,10 @@ scripts/
   collect_allornothing.sh   全か無か版の図を Graph/paper_allornothing/ に集める
   collect_partial.sh        部分報酬版の図を Graph/paper_partial/ に集める
 tankyu/toy/                 学習
-  game.py                   遅延シグナリングゲーム（1 条件 × 1 シードの学習）
+  env.py                    ゲームの規則（学習と未知の組み合わせの分割、1バッチの対戦）
+  models.py                 Sender と Receiver
+  evaluation.py             評価の指標（正解率、topsim、位置プローブ、交互作用率）
+  train.py                  1 条件 × 1 シードの学習（入口）
   grids.py                  条件名とグリッドの定義、まだ結果のない試行だけを 64 並列で実行
 tankyu/figs/                図表（論文の図ごと）
   base.py                   土台：ほかの図が import する共通部品（グリッドの場所・色・大きさ・信頼区間）、図6 の元データ
@@ -53,7 +56,7 @@ qsub -v GRID=c75_seq_d13:c75_seq_d4:c75_seq_d58:c75_seq_d58b scripts/train.sh
 - シード 21–50 は `GRID=x50_all`（全か無か）と `GRID=x50_part`（部分報酬）で、元のグリッドのフォルダに追加されます。
 - 論文に必要なグリッドは `docs/EXPERIMENTS.md` にあります。
 
-`game.py` は乱数の引き方を固定しているので、同じ引数・同じシードなら同じ結果（json の値が、実行時間 `seconds` 以外すべて同じ）になる作りです。この一致は 2026-11-16 の版で約100試行について確かめました。それ以降に足した機能（部分報酬、Receiver reset、学習の組み合わせの固定など）については、学習し直しての確認はしていません。
+`train.py` は乱数の引き方を固定しているので、同じ引数・同じシードなら同じ結果（json の値が、実行時間 `seconds` 以外すべて同じ）になる作りです。この一致は 2026-11-16 の版で約100試行について確かめました。それ以降に足した機能（部分報酬、Receiver reset、学習の組み合わせの固定など）については、学習し直しての確認はしていません。
 
 ### 2. 図表
 

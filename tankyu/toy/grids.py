@@ -84,7 +84,7 @@ EXT = {
 # 1試行の出力先と実行コマンド
 def command(grid, cond, d, s, root):
     out = os.path.join(root, grid, cond, f"delay{d}_seed{s}.json")
-    return out, ["python", "-m", "tankyu.toy.game", "--delay", str(d), "--seed", str(s), "--out", out] \
+    return out, ["python", "-m", "tankyu.toy.train", "--delay", str(d), "--seed", str(s), "--out", out] \
         + CONDITIONS[cond] + GRIDS[grid]["extra"]
 
 

@@ -8,7 +8,7 @@
 
 ```
 学習
-  scripts/train.sh ─→ tankyu/toy/grids.py ─→ tankyu/toy/game.py（1試行 = 1プロセス、64 並列）
+  scripts/train.sh ─→ tankyu/toy/grids.py ─→ tankyu/toy/train.py（1試行 = 1プロセス、64 並列）
                                                    └→ results/toy/<グリッド>/<条件>/delay{d}_seed{s}.json（+ .pt）
 
 図表（学習はしない。json と .pt を読むだけ。コードはすべて tankyu/figs/）
@@ -28,7 +28,14 @@
 
 ---
 
-## 2. `game.py`：遅延シグナリングゲーム
+## 2. 遅延シグナリングゲーム（`tankyu/toy/`）
+
+| ファイル | 中身 |
+|---|---|
+| `env.py` | ゲームの規則：学習と未知の組み合わせの分割（`fixed_n_split`）、課題の one-hot、1バッチの対戦（`play`） |
+| `models.py` | Sender 6種と Receiver 3種、Receiver reset 用の初期化 |
+| `evaluation.py` | 正解率、topsim、位置プローブ、交互作用率 |
+| `train.py` | 入口。引数を読み、REINFORCE で学習して、結果を json に書く |
 
 1回の学習（1条件 × 1シード）を行い、結果を json に書きます。
 
@@ -91,7 +98,7 @@
 
 ## 3. `grids.py`：条件とグリッド、並列実行
 
-- **`CONDITIONS`**：条件名から `game.py` の引数への対応です。例：`covmp_n5k2N19_orth_nofb` = K=2、n=5、学習 19 通り（`fixed_n_mp`）、直交 Sender。
+- **`CONDITIONS`**：条件名から `train.py` の引数への対応です。例：`covmp_n5k2N19_orth_nofb` = K=2、n=5、学習 19 通り（`fixed_n_mp`）、直交 Sender。
 - **`GRIDS`**：グリッド（条件 × ゲームの d × シード、追加の引数）の定義です。論文で使う 28 個だけで、一覧は `docs/EXPERIMENTS.md` にあります。
 - **`EXT`**（`x50_all`、`x50_part`）：論文の図のグリッドのシード 21–50 を、元のグリッドのフォルダに追加します。
 - **実行**：`python -m tankyu.toy.grids --grid <名前>` で、まだ結果がない試行だけを 64 並列で実行します（時間のかかる試行から）。実行中の試行は `<out>.claim` で印を付け、ほかのジョブは 45 分間それを飛ばします。
