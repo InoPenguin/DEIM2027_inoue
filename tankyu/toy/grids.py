@@ -4,7 +4,7 @@ import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-SENDER_OF = {"gru": "gru", "lin_nofb": "linear", "spec_nofb": "spec", "orth_nofb": "orth", "gru1": "gru1", "grut": "grut"}
+SENDER_OF = {"gru": "gru", "lin_nofb": "linear", "spec_nofb": "spec", "orth_nofb": "orth", "gru1": "gru1"}
 ALL4 = ("gru", "orth_nofb", "lin_nofb", "spec_nofb")
 ALL5 = ALL4 + ("gru1",)
 COVLEVEL = {25: {4: 4, 5: 6, 6: 9, 7: 12}, 50: {4: 8, 5: 12, 6: 18, 7: 24}, 75: {4: 12, 5: 19, 6: 27, 7: 37},
@@ -20,7 +20,7 @@ def cov_cond(n, N, s):
 CONDITIONS = {}
 for _n, _K, _N in [(n, 2, N) for n, N in C75] + [(5, 2, 12), (6, 2, 12), (7, 2, 12), (4, 3, 12), (4, 4, 12),
                                                (4, 3, 48), (4, 4, 192)]:
-    for _s in ALL5 + ("grut",):
+    for _s in ALL5:
         CONDITIONS[f"covmp_n{_n}k{_K}N{_N}_{_s}"] = ["--n_attr", str(_K), "--n", str(_n), "--holdout", "fixed_n_mp",
                                                    "--n_train", str(_N), "--sender", SENDER_OF[_s]]
 for _c in list(CONDITIONS):
@@ -32,7 +32,6 @@ BASE = ["--updates", "10000", "--eval_every", "500"]
 SV = BASE + ["--save_models"]
 PT = SV + ["--reward", "partial"]
 C75_SEQ = [cov_cond(n, N, s) for n, N in C75 for s in ALL5]
-C75_STUP = [cov_cond(n, N, "grut" if s == "gru" else s) for n, N in C75 for s in ALL5]
 F12_N = [f"covmp_n{n}k2N12_{s}" for n in (5, 6, 7) for s in ALL5]
 F12_K = [f"covmp_n4k{K}N12_{s}" for K in (3, 4) for s in ALL5]
 K75 = [f"covmp_n4k{K}N{N}_{s}" for K, N in ((3, 48), (4, 192)) for s in ALL5]
@@ -42,13 +41,7 @@ GRIDS = {
     "c75_seq_d4": dict(conditions=C75_SEQ, delays=[4], seeds=S20, extra=SV),
     "c75_seq_d58": dict(conditions=C75_SEQ, delays=[5, 6, 7, 8], seeds=S10, extra=SV),
     "c75_seq_d58b": dict(conditions=C75_SEQ, delays=[5, 6, 7, 8], seeds=list(range(11, 21)), extra=SV),
-    "c75_stup": dict(conditions=C75_STUP, delays=G1_4, seeds=S20, extra=SV + ["--receiver", "step_tuple"]),
-    "c75_rtup": dict(conditions=C75_SEQ, delays=G1_4, seeds=S20, extra=SV + ["--receiver", "joint"]),
     "c75_rr_seq": dict(conditions=["rr_" + c for c in C75_SEQ], delays=G1_4, seeds=S20, extra=SV),
-    "c75_rr_stup": dict(conditions=["rr_" + c for c in C75_STUP], delays=G1_4, seeds=S20,
-                        extra=SV + ["--receiver", "step_tuple"]),
-    "c75_rr_rtup": dict(conditions=["rr_" + c for c in C75_SEQ], delays=G1_4, seeds=S20,
-                        extra=SV + ["--receiver", "joint"]),
     "c75_k_d2": dict(conditions=K75, delays=[2], seeds=S20, extra=SV),
     "e3_cov": dict(conditions=K75, delays=[1, 3], seeds=S20, extra=SV),
     "cov_n": dict(conditions=[f"covmp_n{n}k2N12_{s}" for n in (4, 5, 6, 7) for s in ALL5], delays=G1_3, seeds=S20,

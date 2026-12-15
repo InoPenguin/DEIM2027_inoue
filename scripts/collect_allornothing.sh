@@ -15,8 +15,6 @@ appendix|app_rq1_phase_3_fixed12|$G/fixed12/rq1_phase_3_fixed12|相図、学習 
 appendix|app_rq1_phase_all_fixed12|$G/fixed12/rq1_phase_all_fixed12|相図、学習 12 通り固定、Sender 5 種
 appendix|app_rq2_cov75|$G/fixed12/rq2_cov75_appendix|RQ2 網羅率 75% 版
 appendix|app_rq3_geometry_all_d|$G/rq3_geometry_all_d|図6 の d=0–2 版
-check|old_rq1_action_space_delay_by_sender|$G/rq1_action_space_delay_by_sender|行動空間 3 条件（タプルを含む）。notuple の依頼で外れた可能性
-check|old_rq3_probe_compact|$G/rq3_probe_compact|位置プローブ、タプル 2 条件を含む旧版（rq3_probe_seq で置き換え）
 check|old_rq1_phase_2_1n|$G/phase/rq1_phase_2_1n|相図 2 パネルの旧版（3 パネルで置き換え）
 check|old_rq2_n_combined|$G/rq2_n_combined|RQ2 の旧版（網羅率が n で変わる、fixed12 で置き換え）
 check|old_rq2_k_combined|$G/rq2_k_combined|RQ2 の旧版（K）

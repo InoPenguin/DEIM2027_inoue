@@ -33,7 +33,7 @@
 | ファイル | 中身 |
 |---|---|
 | `env.py` | ゲームの規則：学習と未知の組み合わせの分割（`fixed_n_split`）、課題の one-hot、1バッチの対戦（`play`） |
-| `models.py` | Sender 6種と Receiver 3種、Receiver reset 用の初期化 |
+| `models.py` | Sender 5種と Receiver、Receiver reset 用の初期化 |
 | `evaluation.py` | 正解率、topsim、位置プローブ、交互作用率 |
 | `train.py` | 入口。引数を読み、REINFORCE で学習して、結果を json に書く |
 
@@ -66,13 +66,11 @@
 | `linear` | `_lin_nofb` | h₀ = Wx、h_{t+1} = A h_t、記号の確率 = softmax(U h_t + c)。A は制約なし |
 | `spec` | `_spec_nofb` | 同上で、A の最大特異値を 1 に保つ（非拡大線形） |
 | `orth` | `_orth_nofb` | 同上で、A を直交行列に保つ（直交 Sender） |
-| `grut` | `_grut` | K 個の記号を1つのメッセージとしてまとめて出す GRU（Sender がタプルの対照条件） |
 
 **Receiver と学習の変種**
 
 | 引数 | 内容 |
 |---|---|
-| `--receiver step_tuple` / `joint` | 行動空間の比較（Sender がタプル / Receiver がタプル）。`joint` は全記号を読んでから全属性を一度に答える Receiver（`JointReceiver`） |
 | `--receiver_reset_every 2500` | Receiver とその Adam を 2500 更新ごとに初期化（3回）。条件名の頭に `rr_` |
 | `--reward partial` | 部分報酬 |
 | `--optimizer`、`--lr` | 最適化手法の比較（表） |
@@ -99,7 +97,7 @@
 ## 3. `grids.py`：条件とグリッド、並列実行
 
 - **`CONDITIONS`**：条件名から `train.py` の引数への対応です。例：`covmp_n5k2N19_orth_nofb` = K=2、n=5、学習 19 通り（`fixed_n_mp`）、直交 Sender。
-- **`GRIDS`**：グリッド（条件 × ゲームの d × シード、追加の引数）の定義です。論文で使う 28 個だけで、一覧は `docs/EXPERIMENTS.md` にあります。
+- **`GRIDS`**：グリッド（条件 × ゲームの d × シード、追加の引数）の定義です。論文で使う 24 個だけで、一覧は `docs/EXPERIMENTS.md` にあります。
 - **`EXT`**（`x50_all`、`x50_part`）：論文の図のグリッドのシード 21–50 を、元のグリッドのフォルダに追加します。
 - **実行**：`python -m tankyu.toy.grids --grid <名前>` で、まだ結果がない試行だけを 64 並列で実行します（時間のかかる試行から）。実行中の試行は `<out>.claim` で印を付け、ほかのジョブは 45 分間それを飛ばします。
 
@@ -114,7 +112,7 @@
 | ファイル | 内容 |
 |---|---|
 | `base.py` | 網羅率 75% の図表の土台。ほかの図のコードが、グリッドの場所（`runs`、`c75` など）、色、図の大きさ、信頼区間（`ci`）をここから import する。RQ3 の幾何の試行ごとの値を `rq3_geometry_runs.json` に書く |
-| `allornothing.py` | 全か無か版の RQ1（行動空間、相図）、RQ3（位置プローブ、図6 幾何）、表（`tables.md`） |
+| `allornothing.py` | 全か無か版の RQ1（相図、対策）、RQ3（図6 幾何）、表（`tables.md`） |
 | `phase.py` | 図2 RQ1 相図。レベル L4 = 既知の組み合わせのうち 2 通り以上に正解し（k = round(既知の正解率 × 学習の組み合わせ数) ≥ 2）、未知の正解率 > 1/n。各マスは 50 試行の累積多数決 |
 | `remedies.py` | 図3 RQ1 対策：Receiver reset（d = 0–3）と部分報酬。同じ (n, シード) で対にした差 |
 | `rq2_fixed12.py` | 図4 RQ2：学習 12 通り固定で n と K を変える。付録の相図 12 通り版 |

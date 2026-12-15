@@ -2,15 +2,15 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-SENDERS = ("gru", "linear", "spec", "orth", "gru1", "grut")
+SENDERS = ("gru", "linear", "spec", "orth", "gru1")
 
 
-# GRU Sender（gru：前の記号も入力、grut：記号をまとめて出す）
+# GRU Sender（課題の埋め込みと前の記号を毎ステップ入力）
 class Sender(nn.Module):
 
-    def __init__(self, n_in, vocab, hidden, feedback=True):
+    def __init__(self, n_in, vocab, hidden):
         super().__init__()
-        self.vocab, self.feedback = vocab, feedback
+        self.vocab = vocab
         self.embed = nn.Linear(n_in, hidden)
         self.cell = nn.GRUCell(hidden + vocab + 1, hidden)
         self.head = nn.Linear(hidden, vocab)
@@ -29,8 +29,7 @@ class Sender(nn.Module):
             logp, ent = logp + dist.log_prob(s), ent + dist.entropy()
             out.append(s)
             lps.append(dist.logits)
-            if self.feedback:
-                prev = F.one_hot(s, self.vocab + 1).float()
+            prev = F.one_hot(s, self.vocab + 1).float()
         self.last_logprobs = torch.stack(lps, 1)
         return torch.stack(out, 1), logp, ent
 
@@ -101,8 +100,6 @@ class InputOnceGRUSender(nn.Module):
 def make_sender(kind, n_in, vocab, hidden):
     if kind == "gru":
         return Sender(n_in, vocab, hidden)
-    if kind == "grut":
-        return Sender(n_in, vocab, hidden, feedback=False)
     if kind == "gru1":
         return InputOnceGRUSender(n_in, vocab, hidden)
     return LinearSender(n_in, vocab, hidden, kind)
@@ -152,46 +149,6 @@ class Receiver(nn.Module):
     def observe(self, symbols, t):
         B = symbols.shape[0]
         return F.one_hot(symbols[:, t - 1] if t > 0 else torch.full((B,), self.vocab), self.vocab + 1).float()
-
-
-# 記号の組を最初に1回だけ見る Receiver（Sender がタプルの条件）
-class TupleStepReceiver(Receiver):
-
-    def __init__(self, n, K, vocab, hidden):
-        nn.Module.__init__(self)
-        self.n, self.K, self.vocab, self.hidden = n, K, vocab, hidden
-        self.msg_len = K
-        self.cell = nn.GRUCell(K * (vocab + 1) + (K - 1) * (n + 2) + n + 1, hidden)
-        self.heads = nn.ModuleList([nn.Linear(hidden, n) for _ in range(K)])
-
-    def observe(self, symbols, t):
-        B, K = symbols.shape[0], self.K
-        if t == 1:
-            return torch.cat([F.one_hot(symbols[:, j], self.vocab + 1).float() for j in range(K)], 1)
-        return F.one_hot(torch.full((B, K), self.vocab), self.vocab + 1).float().reshape(B, -1)
-
-
-# 全記号を読んでから全属性を一度に答える Receiver（Receiver がタプルの条件）
-class JointReceiver(Receiver):
-
-    def forward(self, symbols, ends, greedy=False):
-        B, n, K = symbols.shape[0], self.n, self.K
-        h = torch.zeros(B, self.hidden)
-        held = [F.one_hot(torch.full((B,), n), n + 2).float() for _ in range(K - 1)]
-        last = F.one_hot(torch.full((B,), n), n + 1).float()
-        for t in range(symbols.shape[1] + 1):
-            seen = F.one_hot(symbols[:, t - 1] if t > 0 else torch.full((B,), self.vocab), self.vocab + 1).float()
-            h = self.cell(torch.cat([seen] + held + [last], 1), h)
-        logp, ent, out = torch.zeros(B), torch.zeros(B), []
-        for j in range(K):
-            dist = torch.distributions.Categorical(logits=self.heads[j](h))
-            a = dist.probs.argmax(1) if greedy else dist.sample()
-            logp, ent = logp + dist.log_prob(a), ent + dist.entropy()
-            out.append(a)
-        return torch.stack(out, 1), logp, ent
-
-
-RECEIVERS = {"auto": Receiver, "joint": JointReceiver, "step_tuple": TupleStepReceiver}
 
 
 # パラメータを初期化し直す（Receiver reset）

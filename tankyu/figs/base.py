@@ -25,9 +25,6 @@ LABEL = dict(an.LABEL, gru1="GRU (input once)")
 COLOR = dict(an.COLOR, gru1="#7a7a7a")
 MARKER = dict(an.MARKER, gru1="v")
 LS = {"gru1": (0, (3, 2))}
-EN = {2: "Sender tuple", 3: "Receiver tuple", 4: "both sequential"}
-ECOL = {4: "#666666", 2: "#1baf7a", 3: "#d98c00"}
-EMK = {4: "o", 2: "s", 3: "D"}
 CHANCE = float(np.mean([1 / n ** 2 for n in NS]))
 CM = 1 / 2.54
 RC = {"font.size": 9, "axes.titlesize": 9, "axes.labelsize": 9, "xtick.labelsize": 9, "ytick.labelsize": 9,
@@ -65,14 +62,9 @@ def std(sn, n, gd, seeds=None, reward="all"):
     return pn(g, c75(n, sn), gd, seeds or seeds_of(gd))
 
 
-# 行動空間の条件（2：Sender がタプル、3：Receiver がタプル、4：両者逐次）の結果ファイル
-def cond(e, sn, n, gd, reset=False):
-    rr = "rr_" if reset else ""
-    if e == 4:
-        return pn("c75_rr_seq", rr + c75(n, sn), gd) if reset else std(sn, n, gd)
-    if e == 2:
-        return pn(f"c75_{rr}stup", rr + cov_cond(n, N75[n], "grut" if sn == "gru" else GN[sn]), gd)
-    return pn(f"c75_{rr}rtup", rr + c75(n, sn), gd)
+# 両者逐次・網羅率 75% の結果ファイル（reset=True なら Receiver reset あり）
+def cond(sn, n, gd, reset=False):
+    return pn("c75_rr_seq", "rr_" + c75(n, sn), gd) if reset else std(sn, n, gd)
 
 
 # 結果ファイルを読む（無いものは除く）
@@ -152,125 +144,6 @@ def legend_below(fig, handles, ncol, bottom):
 def counts(rs_by):
     c = [len(x) for x in rs_by]
     return f"{min(c)}" if min(c) == max(c) else f"{min(c)}-{max(c)}"
-
-
-# RQ1 行動空間 × 遅延（GRU Sender）
-def rq1_action_space_delay():
-    out("\n" + "=" * 100)
-    out("rq1_action_space_delay: GRU Sender (as the 11/20 slide fig_mix_delay), columns n = 4-7, x = new d 0-3 "
-        "(game d 1-4), seeds 1-20; mean ± 95% t interval")
-    xs = [0, 1, 2, 3]
-    with plt.rc_context(RC):
-        fig, axes = plt.subplots(2, 4, figsize=(17 * CM, 17 * CM * 0.50), sharex=True, sharey=True)
-        for j, n in enumerate(NS):
-            for e in (4, 2, 3):
-                D = {nd: runs(cond(e, "gru", n, nd + 1)) for nd in xs}
-                out(f"  n={n} {EN[e]:16s} " + " ".join(f"d{nd}: {vals(D[nd], 'seen').mean():.3f}/"
-                                                        f"{vals(D[nd], 'unseen').mean():.3f} ({len(D[nd])})" for nd in xs))
-                for i, key in enumerate(("seen", "unseen")):
-                    mh = [ci(vals(D[nd], key)) for nd in xs]
-                    axes[i, j].errorbar(xs, [m for m, _ in mh], [h for _, h in mh], color=ECOL[e], marker=EMK[e], ms=4,
-                                        lw=1.4, capsize=2, label=EN[e])
-            axes[0, j].set_title(f"n = {n}")
-            axes[1, j].set_xlabel("delay d")
-            for i in (0, 1):
-                style_ax(axes[i, j])
-                axes[i, j].set_xticks(xs)
-        axes[0, 0].set_ylabel("Seen accuracy")
-        axes[1, 0].set_ylabel("Unseen accuracy")
-        h, _ = axes[0, 0].get_legend_handles_labels()
-        legend_below(fig, h, 3, 0.08)
-        save(fig, "rq1_action_space_delay")
-
-
-# RQ1 行動空間 × 遅延（Sender ごと）
-def rq1_action_space_delay_by_sender():
-    out("\n" + "=" * 100)
-    out("rq1_action_space_delay_by_sender (extra): columns = five Senders, n = 4-7 pooled (80 runs per point), "
-        "x = new d 0-3, mean ± 95% t")
-    xs = [0, 1, 2, 3]
-    with plt.rc_context(RC):
-        fig, axes = plt.subplots(2, 5, figsize=(17 * CM, 17 * CM * 0.46), sharex=True, sharey=True)
-        for j, sn in enumerate(ORDER):
-            for e in (4, 2, 3):
-                D = {nd: pooled(lambda n: cond(e, sn, n, nd + 1)) for nd in xs}
-                out(f"  {sn:6s} {EN[e]:16s} " + " ".join(f"d{nd}: {vals(D[nd], 'seen').mean():.3f}/"
-                                                         f"{vals(D[nd], 'unseen').mean():.3f} ({len(D[nd])})" for nd in xs))
-                for i, key in enumerate(("seen", "unseen")):
-                    mh = [ci(vals(D[nd], key)) for nd in xs]
-                    axes[i, j].errorbar(xs, [m for m, _ in mh], [h for _, h in mh], color=ECOL[e], marker=EMK[e], ms=3.5,
-                                        lw=1.3, capsize=1.5, label=EN[e])
-            axes[0, j].set_title(LABEL[sn] if sn != "spec" else "Non-expansive\nlinear")
-            axes[1, j].set_xlabel("delay d")
-            for i in (0, 1):
-                style_ax(axes[i, j])
-                axes[i, j].set_xticks(xs)
-        axes[0, 0].set_ylabel("Seen accuracy")
-        axes[1, 0].set_ylabel("Unseen accuracy")
-        h, _ = axes[0, 0].get_legend_handles_labels()
-        legend_below(fig, h, 3, 0.09)
-        save(fig, "rq1_action_space_delay_by_sender")
-
-
-# RQ1 行動空間の棒グラフ（d = 0）
-def rq1_action_space_bar():
-    out("\n" + "=" * 100)
-    out("rq1_action_space_bar: new d = 0 (game d 1), n = 4-7 pooled, seeds 1-20 (80 runs per bar), mean ± 95% t; "
-        f"dashed = chance (mean 1/n^2 = {CHANCE:.3f})")
-    D = {e: {sn: pooled(lambda n: cond(e, sn, n, 1)) for sn in ORDER} for e in EN}
-    with plt.rc_context(RC):
-        fig, axes = plt.subplots(2, 1, figsize=(17 * CM, 17 * CM * 0.48), sharex=True)
-        for i, key in enumerate(("seen", "unseen")):
-            ax = axes[i]
-            for x, e in enumerate(EN):
-                cells = []
-                for k, sn in enumerate(ORDER):
-                    m, h = ci(vals(D[e][sn], key))
-                    ax.bar(x + (k - 2) * 0.16, m, 0.16 * 0.92, yerr=h, capsize=1.5, error_kw=dict(lw=0.7), **bar_kw(sn))
-                    cells.append(f"{sn} {m:.3f}±{h:.3f} ({len(D[e][sn])})")
-                out(f"  {key:6s} {EN[e]:16s} " + " | ".join(cells))
-            ax.axhline(CHANCE, color="black", ls="--", lw=0.8)
-            bar_ax(ax)
-        axes[0].set_ylabel("Seen accuracy")
-        axes[1].set_ylabel("Unseen accuracy")
-        axes[1].set_xticks(range(3), list(EN.values()))
-        legend_below(fig, bar_handles(), 5, 0.07)
-        save(fig, "rq1_action_space_bar")
-    return D
-
-
-# RQ1 Receiver reset の棒グラフ（d = 0）
-def rq1_receiver_reset(D0):
-    out("\n" + "=" * 100)
-    out("rq1_receiver_reset: new d = 0 (game d 1), three conditions, Receiver + Adam re-initialised every 2,500 updates "
-        "(3 times); n = 4-7 pooled, seeds 1-20 (80 runs per bar), mean ± 95% t; paired difference reset - no reset "
-        "(same n and seed, so the same split)")
-    R = {e: {sn: pooled(lambda n: cond(e, sn, n, 1, reset=True)) for sn in ORDER} for e in EN}
-    w = 0.38
-    with plt.rc_context(RC):
-        fig, axes = plt.subplots(2, 3, figsize=(17 * CM, 17 * CM * 0.50), sharey=True)
-        for j, e in enumerate(EN):
-            for i, key in enumerate(("seen", "unseen")):
-                ax = axes[i, j]
-                for k, sn in enumerate(ORDER):
-                    for rst, dx in ((False, -w / 2), (True, w / 2)):
-                        m, h = ci(vals((R if rst else D0)[e][sn], key))
-                        ax.bar(k + dx, m, w * 0.95, yerr=h, capsize=1.2, error_kw=dict(lw=0.6), **bar_kw(sn, rst))
-                    a, b = D0[e][sn], R[e][sn]
-                    ks = sorted(set(a) & set(b))
-                    dm, dh = ci([b[q][key]["both"] - a[q][key]["both"] for q in ks])
-                    out(f"  {key:6s} {EN[e]:16s} {sn:6s} no {vals(a, key).mean():.3f} ({len(a)}) reset "
-                        f"{vals(b, key).mean():.3f} ({len(b)}) diff {dm:+.3f} [{dm - dh:+.3f}, {dm + dh:+.3f}] pairs {len(ks)}")
-                ax.axhline(CHANCE, color="black", ls="--", lw=0.8)
-                bar_ax(ax)
-                ax.set_xticks([])
-            axes[0, j].set_title(EN[e])
-        axes[0, 0].set_ylabel("Seen accuracy")
-        axes[1, 0].set_ylabel("Unseen accuracy")
-        hs = bar_handles() + [Patch(facecolor="white", edgecolor="#444444", hatch="////", lw=0.8, label="no reset"),
-                              Patch(color="#444444", label="with reset")]
-        legend_below(fig, hs, 4, 0.12)
-        save(fig, "rq1_receiver_reset")
 
 
 # 相図のレベル（網羅率 75%、L4 = 未知 ≥ 0.5）
@@ -592,36 +465,6 @@ def topsim_of(r):
     return float(np.mean(r["topsim"]))
 
 
-# RQ3 位置プローブと交互作用率（行動空間別）
-def rq3_probe_action_space(D0):
-    out("\n" + "=" * 100)
-    out("rq3_probe_action_space: new d = 0, three conditions, succeeded runs (seen >= .9), n = 4-7 pooled, seeds 1-20; "
-        "bar = mean, error = ± 1 SD over runs")
-    mets = (("Ingredient\nprobe (unseen)", lambda r: probe_of(r, "ing")),
-            ("Goal\nprobe (unseen)", lambda r: probe_of(r, "goal")),
-            ("Interaction\nshare", inter_of))
-    with plt.rc_context(RC):
-        fig, axes = plt.subplots(3, 1, figsize=(17 * CM, 17 * CM * 0.66), sharex=True)
-        for i, (lab, f) in enumerate(mets):
-            ax = axes[i]
-            for x, e in enumerate(EN):
-                for k, sn in enumerate(ORDER):
-                    ok = [r for r in D0[e][sn].values() if r["seen"]["both"] >= .9]
-                    v = np.array([f(r) for r in ok])
-                    if len(v):
-                        ax.bar(x + (k - 2) * 0.16, v.mean(), 0.16 * 0.92, yerr=v.std(ddof=1) if len(v) > 1 else 0,
-                               capsize=1.5, error_kw=dict(lw=0.7), **bar_kw(sn))
-                    if i == 0:
-                        out(f"  {EN[e]:16s} {sn:6s} succeeded {len(ok):2d}/{len(D0[e][sn])} | "
-                            + " | ".join(f"{l.replace(chr(10), chr(32))} {a0.ms([g(r) for r in ok])}" for l, g in mets))
-            ax.set_ylabel(lab)
-            bar_ax(ax)
-            ax.set_ylim(0, 1.12)
-        axes[-1].set_xticks(range(3), list(EN.values()))
-        legend_below(fig, bar_handles(), 5, 0.06)
-        save(fig, "rq3_probe_action_space")
-
-
 JA = {"gru": "GRU", "gru1": "GRU（入力1回）", "linear": "線形", "spec": "非拡大線形", "orth": "直交"}
 
 
@@ -640,7 +483,7 @@ def struct_row(ok):
 
 
 # 表の数値（tables.md）
-def tables(D0):
+def tables():
     T = ["# 表の数値（網羅率 75%、新しい d の定義、2026-11-28）", "",
          "新しい d = これまでの d − 1。K=2、n=4,5,6,7、学習に使う組み合わせ 12 / 19 / 27 / 37 通り（網羅率 75%、B.3 と同じ選び方、"
          "シードごと）。成功 = 既知の正解率 ≥ 0.9。未知 = 訓練にない組み合わせで両属性とも正解した割合（greedy）。SD は ddof=1。"
@@ -705,14 +548,6 @@ def tables(D0):
             ok = [(n, r) for n in NS for r in runs(std(sn, n, nd + 1, S20)).values() if r["seen"]["both"] >= .9]
             by = "/".join(str(sum(x[0] == n for x in ok)) for n in NS)
             T.append(f"| {nd} | {JA[sn]} | {len(ok)}（{by}） | {struct_row([r for _, r in ok])} |")
-    T += ["", "## 参考：行動空間の3条件ごとの記号列の構造（rq3_probe_action_space の数値）", "",
-          "新しい d=0、n=4–7 をまとめて、シード 1–20 の成功試行。平均 ± SD。", "",
-          "| 条件 | Sender | 成功試行 | topsim | 位置プローブ 素材 | 位置プローブ ゴール | 交互作用率 |",
-          "|---|---|---|---|---|---|---|"]
-    for e in EN:
-        for sn in ORDER:
-            ok = [r for r in D0[e][sn].values() if r["seen"]["both"] >= .9]
-            T.append(f"| {EN[e]} | {JA[sn]} | {len(ok)} / {len(D0[e][sn])} | {struct_row(ok)} |")
     open(f"{OUT}/tables.md", "w").write("\n".join(T) + "\n")
     out("  -> tables.md")
 
@@ -723,20 +558,13 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--new", default="results/toy")
     p.add_argument("--out", default="Graph/build/base")
-    p.add_argument("--only", default="", help="comma-separated parts: delay,bar,phase,rq1delay,partial,rq2,geometry,probe,tables")
+    p.add_argument("--only", default="", help="comma-separated parts: phase,rq1delay,partial,rq2,geometry,tables")
     a = p.parse_args()
     NEW = a.new.rstrip("/")
     OUT = a.out
     os.makedirs(OUT, exist_ok=True)
     only = set(filter(None, a.only.split(",")))
     want = lambda k: not only or k in only
-    if want("delay"):
-        rq1_action_space_delay()
-        rq1_action_space_delay_by_sender()
-    D0 = None
-    if want("bar") or want("probe") or want("tables"):
-        D0 = rq1_action_space_bar()
-        rq1_receiver_reset(D0)
     if want("phase"):
         rq1_phase()
     if want("rq1delay"):
@@ -747,10 +575,8 @@ def main():
         rq2()
     if want("geometry"):
         rq3_geometry()
-    if want("probe"):
-        rq3_probe_action_space(D0)
     if want("tables"):
-        tables(D0)
+        tables()
     open(f"{OUT}/values{'_' + '_'.join(sorted(only)) if only else ''}.txt", "w").write("\n".join(LOG) + "\n")
 
 

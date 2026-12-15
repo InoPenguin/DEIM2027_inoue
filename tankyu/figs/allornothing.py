@@ -11,7 +11,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
 import tankyu.figs.base as F
-from tankyu.figs.base import (CM, COLOR, EN, ECOL, EMK, LABEL, LS, MARKER, NS, ORDER, RC, S10, S20, bar_ax, bar_kw,
+from tankyu.figs.base import (CM, COLOR, LABEL, LS, MARKER, NS, ORDER, RC, S10, S20, bar_ax, bar_kw,
                                   c75, ci, cond, inter_of, legend_below, out, pn, pooled, probe_of, runs,
                                   sender_handles, std, style_ax, vals)
 
@@ -22,8 +22,7 @@ FEW = 3
 T = []
 
 
-PAPER7 = ("rq1_phase_2", "rq1_action_space_delay_by_sender", "rq1_remedies", "rq2_n_combined", "rq2_k_combined",
-          "rq3_geometry", "rq3_probe_compact")
+PAPER7 = ("rq1_phase_2", "rq1_remedies", "rq2_n_combined", "rq2_k_combined", "rq3_geometry")
 PDF_DIR = None
 
 
@@ -44,51 +43,6 @@ def std20(sn, n, gd):
     if gd <= 4:
         return std(sn, n, gd, S20)
     return {**pn("c75_seq_d58", c75(n, sn), gd, S10), **pn("c75_seq_d58b", c75(n, sn), gd, S1120)}
-
-
-# RQ1 行動空間 × 遅延（GRU Sender、タイトル付き）
-def rq1_action_space_delay():
-    save0 = F.save
-
-    def save_titled(fig, name):
-        fig.suptitle("GRU Sender", fontweight="bold", y=1.02)
-        save0(fig, name)
-    F.save = save_titled
-    try:
-        F.rq1_action_space_delay()
-    finally:
-        F.save = save0
-
-
-# RQ1 行動空間 × 遅延（Sender ごと）
-def rq1_action_space_delay_by_sender():
-    out("\n" + "=" * 100)
-    out("rq1_action_space_delay_by_sender: columns = five Senders, n = 4-7 pooled (80 runs per point), x = new d 0-3, "
-        "mean ± 95% t")
-    xs = [0, 1, 2, 3]
-    with plt.rc_context(RC):
-        fig, axes = plt.subplots(2, 5, figsize=(17 * CM, 17 * CM * 0.56), sharex=True, sharey=True)
-        for j, sn in enumerate(ORDER):
-            for e in (4, 2, 3):
-                D = {nd: pooled(lambda n: cond(e, sn, n, nd + 1)) for nd in xs}
-                out(f"  {sn:6s} {EN[e]:16s} " + " ".join(f"d{nd}: {vals(D[nd], 'seen').mean():.3f}/"
-                                                         f"{vals(D[nd], 'unseen').mean():.3f} ({len(D[nd])})" for nd in xs))
-                for i, key in enumerate(("seen", "unseen")):
-                    mh = [ci(vals(D[nd], key)) for nd in xs]
-                    axes[i, j].errorbar(xs, [m for m, _ in mh], [h for _, h in mh], color=ECOL[e], marker=EMK[e], ms=3.5,
-                                        lw=1.3, capsize=1.5, label=EN[e])
-            axes[0, j].set_title(LABEL[sn] if sn != "spec" else "Non-expansive\nlinear")
-            axes[1, j].set_xlabel("delay d")
-            for i in (0, 1):
-                style_ax(axes[i, j])
-                axes[i, j].set_xticks(xs)
-        axes[0, 0].set_ylabel("Seen accuracy")
-        axes[1, 0].set_ylabel("Unseen accuracy")
-        h, _ = axes[0, 0].get_legend_handles_labels()
-        fig.tight_layout(rect=(0, 0.08, 1, 1), h_pad=1.0)
-        fig.legend(handles=h, loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 0.0),
-                   handlelength=2.0, columnspacing=1.0)
-        save(fig, "rq1_action_space_delay_by_sender")
 
 
 # RQ1 相図（全マス同じ試行数）
@@ -176,7 +130,7 @@ def remedies(name, ns):
             for k, sn in enumerate(ORDER):
                 cells = []
                 for rst, dx in ((False, -w / 2), (True, w / 2)):
-                    rs = pooled(lambda n: cond(4, sn, n, 1, reset=rst))
+                    rs = pooled(lambda n: cond(sn, n, 1, reset=rst))
                     m, h = ci(vals(rs, key))
                     ax.bar(k + dx, m, w * 0.95, yerr=h, capsize=1.2, error_kw=dict(lw=0.6), **bar_kw(sn, rst))
                     cells.append(f"{m:.3f} ± {h:.3f}（{len(rs)}）")
@@ -226,11 +180,6 @@ METS = (("Ingredient\nprobe (unseen)", lambda r: probe_of(r, "ing")),
         ("Interaction\nshare", inter_of))
 
 
-# 成功試行（既知 ≥ 0.9）だけを集める（d = 0）
-def succeeded(e, sn):
-    return [r for r in pooled(lambda n: cond(e, sn, n, 1)).values() if r["seen"]["both"] >= .9]
-
-
 # 位置プローブの棒1本（成功試行が少ないときはハッチング）
 def probe_bar(ax, x, wid, v, kw, color):
     m, h = ci(v)
@@ -242,84 +191,6 @@ def probe_bar(ax, x, wid, v, kw, color):
     if len(v) > 1:
         ax.errorbar(x, m, [[m - lo], [hi - m]], color="black", lw=0.7, capsize=1.2)
     return m, h
-
-
-# RQ3 位置プローブと交互作用率（行動空間別）
-def rq3_probe_action_space():
-    out("\n" + "=" * 100)
-    out("rq3_probe_action_space: new d = 0, succeeded runs (seen >= .9), n = 4-7 pooled, seeds 1-20; mean ± 95% t "
-        f"(clipped to [0, 1]); hatched = fewer than {FEW} succeeded runs; n = succeeded runs (bottom panel)")
-    with plt.rc_context(RC):
-        fig, axes = plt.subplots(3, 1, figsize=(17 * CM, 17 * CM * 0.66), sharex=True)
-        for i, (lab, f) in enumerate(METS):
-            ax = axes[i]
-            for x, e in enumerate(EN):
-                for k, sn in enumerate(ORDER):
-                    ok = succeeded(e, sn)
-                    v = np.array([f(r) for r in ok])
-                    if len(v):
-                        probe_bar(ax, x + (k - 2) * 0.16, 0.16 * 0.92, v, bar_kw(sn), COLOR[sn])
-                    if i == len(METS) - 1:
-                        ax.text(x + (k - 2) * 0.16, 0.30, f"n={len(ok)}", ha="center",
-                                va="bottom", fontsize=6.5)
-            ax.set_ylabel(lab)
-            bar_ax(ax)
-            ax.set_ylim(0, 1.08)
-        axes[-1].set_xticks(range(3), list(EN.values()))
-        hs = F.bar_handles() + [Patch(facecolor="white", edgecolor="#444444", hatch="////", lw=0.6,
-                                      label=f"< {FEW} succeeded runs")]
-        legend_below(fig, hs, 3, 0.09)
-        save(fig, "rq3_probe_action_space")
-
-
-CSH = {2: 0.35, 3: 0.65, 4: 1.0}
-
-
-# RQ3 位置プローブの1段組版
-def rq3_probe_compact():
-    out("\n" + "=" * 100)
-    out("rq3_probe_compact (8 cm): x = Senders, bars = three conditions (light = Sender tuple, middle = Receiver tuple, "
-        "full = both sequential); new d = 0, succeeded runs, n = 4-7 pooled; mean ± 95% t (clipped); hatched = fewer "
-        f"than {FEW} succeeded runs; numbers in the bottom panel = succeeded runs (out of 80)")
-    T.extend(["## rq3_probe_compact（rq3_probe_action_space と同じ値）", "",
-              "新しい d=0、n=4–7 をまとめて、シード 1–20 の成功試行（既知 ≥ 0.9）。平均 ± 95% 信頼区間の半幅（t 分布）。"
-              f"成功試行が {FEW} 試行未満の棒はハッチング。", "",
-              "| 条件 | Sender | 成功 / 試行 | 素材の位置プローブ（未知） | ゴールの位置プローブ（未知） | 交互作用率 |",
-              "|---|---|---|---|---|---|"])
-    wid = 0.27
-    with plt.rc_context(RC):
-        fig, axes = plt.subplots(3, 1, figsize=(8 * CM, 8 * CM * 1.25), sharex=True)
-        for i, (lab, f) in enumerate(METS):
-            ax = axes[i]
-            for k, sn in enumerate(ORDER):
-                for j, e in enumerate(EN):
-                    ok = succeeded(e, sn)
-                    v = np.array([f(r) for r in ok])
-                    x = k + (j - 1) * wid
-                    if len(v):
-                        probe_bar(ax, x, wid * 0.92, v,
-                                  dict(color=COLOR[sn], alpha=CSH[e], edgecolor=COLOR[sn], lw=0.5), COLOR[sn])
-                    if i == len(METS) - 1:
-                        ax.text(x, 0.30, str(len(ok)), ha="center", va="bottom",
-                                fontsize=6, rotation=90)
-            ax.set_ylabel(lab, fontsize=8)
-            bar_ax(ax)
-            ax.set_ylim(0, 1.08)
-        for sn in ORDER:
-            for e in EN:
-                ok = succeeded(e, sn)
-                cells = [f"{ci([f(r) for r in ok])[0]:.3f} ± {ci([f(r) for r in ok])[1]:.3f}" if len(ok) > 1 else
-                         (f"{f(ok[0]):.3f}（1試行）" if ok else "—") for _, f in METS]
-                T.append(f"| {EN[e]} | {JA[sn]} | {len(ok)} / 80 | " + " | ".join(cells) + " |")
-        axes[-1].set_xticks(range(5), ["GRU", "GRU\n(input\nonce)", "Linear", "Non-\nexpans.\nlinear", "Ortho-\ngonal"],
-                            fontsize=7)
-        hs = [Patch(facecolor="#555555", alpha=CSH[e], edgecolor="#555555", lw=0.5, label=EN[e]) for e in EN] + \
-             [Patch(facecolor="white", edgecolor="#555555", hatch="////", lw=0.6, label=f"< {FEW} succeeded runs")]
-        fig.tight_layout(rect=(0, 0.11, 1, 1), h_pad=0.4)
-        fig.legend(handles=hs, loc="lower center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 0.0),
-                   handlelength=1.5, columnspacing=0.8, fontsize=8)
-        save(fig, "rq3_probe_compact")
-    T.append("")
 
 
 # 図6 RQ3 幾何（base.py の値から描く）
@@ -378,21 +249,6 @@ def mci(rs, key):
     return f"{m:.3f} ± {h:.3f}"
 
 
-# 表：行動空間 × 遅延の各点
-def numbers_action_space():
-    T[len(T):] = ["## RQ1：行動空間の3条件 × 新しい d=0〜3（rq1_action_space_delay_by_sender の各点）", "",
-                  "n=4–7 をまとめて、シード 1–20（各点80試行）。平均 ± 95% 信頼区間の半幅（t 分布）。"
-                  "Sender のみタプルの GRU はタプル用の GRU（grut）。", "",
-                  "| Sender | 条件 | 指標 | d=0 | d=1 | d=2 | d=3 |", "|---|---|---|---|---|---|---|"]
-    for sn in ORDER:
-        for e in (4, 2, 3):
-            D = [pooled(lambda n: cond(e, sn, n, nd + 1)) for nd in range(4)]
-            for key in ("seen", "unseen"):
-                T.append(f"| {JA[sn]} | {EN[e]} | {'既知' if key == 'seen' else '未知'} | "
-                         + " | ".join(mci(r, key) for r in D) + " |")
-    T.append("")
-
-
 # 表：RQ2 の各点
 def numbers_rq2():
     T[len(T):] = ["## RQ2（rq2_n_combined、rq2_k_combined の各点）", "",
@@ -421,8 +277,8 @@ def numbers_rq2():
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out", default="Graph/build/allornothing")
-    p.add_argument("--only", default="", help="comma-separated: delay,phase,remedies,probe,geometry")
-    p.add_argument("--pdf_dir", default="", help="also write PDFs of the seven paper figures here (default: none, PNG only)")
+    p.add_argument("--only", default="", help="comma-separated: phase,remedies,geometry")
+    p.add_argument("--pdf_dir", default="", help="also write PDFs of the paper figures here (default: none, PNG only)")
     a = p.parse_args()
     global PDF_DIR
     PDF_DIR = a.pdf_dir or None
@@ -432,20 +288,13 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     only = set(filter(None, a.only.replace(":", ",").split(",")))
     want = lambda k: not only or k in only
-    if want("delay"):
-        rq1_action_space_delay()
-        rq1_action_space_delay_by_sender()
     if want("phase"):
         rq1_phase()
     if not only:
-        numbers_action_space()
         numbers_rq2()
     if want("remedies"):
         remedies("rq1_remedies", NS)
         remedies("rq1_remedies_n5", (5,))
-    if want("probe"):
-        rq3_probe_action_space()
-        rq3_probe_compact()
     if want("geometry"):
         rq3_geometry()
     if not only:

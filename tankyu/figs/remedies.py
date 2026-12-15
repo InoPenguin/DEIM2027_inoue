@@ -15,12 +15,11 @@ from tankyu.figs.base import CM, COLOR, LABEL, LS, MARKER, NS, ORDER, RC, ci, co
 
 JA = V.JA
 ND = (0, 1, 2, 3)
-EN = {2: "Sender のみタプル", 3: "Receiver のみタプル", 4: "両者逐次"}
 
 
-# 行動空間の条件・Sender・d ごとに n = 4–7 をまとめて読む
-def P(e, sn, nd, reset=False):
-    return pooled(lambda n: cond(e, sn, n, nd + 1, reset=reset))
+# Sender・d ごとに n = 4–7 をまとめて読む（両者逐次）
+def P(sn, nd, reset=False):
+    return pooled(lambda n: cond(sn, n, nd + 1, reset=reset))
 
 
 # 同じ (n, シード) どうしの差
@@ -74,7 +73,7 @@ def remedies_v2(out_dir):
         Rr.append(fig.add_subplot(gs[1, 1], sharex=Rr[0], sharey=Lf[1]))
         for k, sn in enumerate(ORDER):
             for rst in (False, True):
-                D = [P(4, sn, nd, rst) for nd in ND]
+                D = [P(sn, nd, rst) for nd in ND]
                 for i, key in enumerate(("seen", "unseen")):
                     mh = [ci(vals(r, key)) for r in D]
                     off = (k - 2) * 0.05
@@ -131,26 +130,21 @@ def tables():
     L = ["## 1. 未知の正解率：Sender どうしの差（両者逐次、網羅率 75%、n=4〜7 をまとめて）", "",
          "| 差 | " + " | ".join(f"d={d}" for d in ND) + " |", "|---|" + "---|" * 4]
     for a, b in (("orth", "linear"), ("orth", "spec"), ("linear", "gru1"), ("gru1", "gru")):
-        L.append(f"| {JA[a]} − {JA[b]} | " + " | ".join(fmt(paired(P(4, a, nd), P(4, b, nd), unseen)) for nd in ND) + " |")
-    L += ["", "## 2. 未知の正解率：行動空間の差（d=0、n=4〜7 をまとめて、Sender ごと）", "",
-          "| Sender | 両者逐次 − Receiver のみタプル | 両者逐次 − Sender のみタプル |", "|---|---|---|"]
-    for sn in ORDER:
-        L.append(f"| {JA[sn]} | {fmt(paired(P(4, sn, 0), P(3, sn, 0), unseen))} | "
-                 f"{fmt(paired(P(4, sn, 0), P(2, sn, 0), unseen))} |")
+        L.append(f"| {JA[a]} − {JA[b]} | " + " | ".join(fmt(paired(P(a, nd), P(b, nd), unseen)) for nd in ND) + " |")
     goal = lambda r: F.probe_of(r, "goal")
-    L += ["", "## 3. 位置プローブ（ゴール、未知）：d=0、両者逐次、学習に成功した試行（既知 ≥ 0.9）", "",
+    L += ["", "## 2. 位置プローブ（ゴール、未知）：d=0、両者逐次、学習に成功した試行（既知 ≥ 0.9）", "",
           "対：両方とも成功した (n, シード)。2 群：それぞれ成功した試行すべて（Welch の t、試行数は 前 / 後）。", "",
           "| 差 | 対にした差 | 2 群の差 |", "|---|---|---|"]
     for a, b in (("orth", "linear"), ("orth", "spec")):
-        A = {k: r for k, r in P(4, a, 0).items() if seen(r) >= .9}
-        B = {k: r for k, r in P(4, b, 0).items() if seen(r) >= .9}
+        A = {k: r for k, r in P(a, 0).items() if seen(r) >= .9}
+        B = {k: r for k, r in P(b, 0).items() if seen(r) >= .9}
         L.append(f"| {JA[a]} − {JA[b]} | {fmt(paired(A, B, goal))} | "
                  f"{welch([goal(r) for r in A.values()], [goal(r) for r in B.values()])} |")
-    L += ["", "## 4. Receiver reset の効果：reset あり − reset なし（両者逐次、n=4〜7 をまとめて）", ""]
+    L += ["", "## 3. Receiver reset の効果：reset あり − reset なし（両者逐次、n=4〜7 をまとめて）", ""]
     for key, f in (("未知", unseen), ("既知", seen)):
         L += [f"### {key}の正解率", "", "| Sender | " + " | ".join(f"d={d}" for d in ND) + " |", "|---|" + "---|" * 4]
         for sn in ORDER:
-            L.append(f"| {JA[sn]} | " + " | ".join(fmt(paired(P(4, sn, nd, True), P(4, sn, nd), f)) for nd in ND) + " |")
+            L.append(f"| {JA[sn]} | " + " | ".join(fmt(paired(P(sn, nd, True), P(sn, nd), f)) for nd in ND) + " |")
         L.append("")
     return L
 
@@ -162,11 +156,11 @@ def main():
     a = p.parse_args()
     os.makedirs(a.out, exist_ok=True)
     md = ["# シードごとに対にした差と、遅延のある Receiver reset（2026-12-03）", "",
-          "両者逐次（2 は他の行動空間も）、網羅率 75%（K=2、n=4〜7、学習 12 / 19 / 27 / 37 通り）、シード 1〜20、新しい d。"
+          "両者逐次、網羅率 75%（K=2、n=4〜7、学習 12 / 19 / 27 / 37 通り）、シード 1〜20、新しい d。"
           "対 = 同じ (n, シード)。同じシードなら学習と評価の分け方が同じです。値は「平均の差 [95% 信頼区間]（対の数）」、"
           "t 分布。**†** = 信頼区間が 0 をまたぐ。作成：`tankyu/figs/remedies.py`（`scripts/fig_paired.sh`、debug-g）。", "",
           "Receiver reset（d=1〜3 を含む）は c75_rr_seq（11/28 に game d 1〜4 = 新しい d 0〜3、シード 1〜20 で回したもの）。"
-          "reset なしは c75_seq_d13 / c75_seq_d4（rq1_action_space_delay_by_sender の両者逐次と同じ試行）。", ""]
+          "reset なしは c75_seq_d13 / c75_seq_d4。", ""]
     md += tables()
     md += remedies_v2(a.out)
     open(f"{a.out}/paired.md", "w").write("\n".join(md) + "\n")

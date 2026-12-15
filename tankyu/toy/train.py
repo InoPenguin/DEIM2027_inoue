@@ -8,7 +8,7 @@ import torch
 
 from tankyu.toy.env import fixed_n_split, no_pair_attrs, play
 from tankyu.toy.evaluation import evaluate, interaction_share, positional_probe, topsim
-from tankyu.toy.models import RECEIVERS, SENDERS, make_sender, reinit
+from tankyu.toy.models import SENDERS, Receiver, make_sender, reinit
 
 OPTIMIZERS = {
     "adam": lambda ps, lr: torch.optim.Adam(ps, lr=lr),
@@ -28,7 +28,6 @@ def main(argv=None):
     p.add_argument("--holdout", choices=["fixed_n_mp"], default="fixed_n_mp")
     p.add_argument("--n_train", type=int, default=12, help="number of training tasks")
     p.add_argument("--sender", choices=SENDERS, default="gru")
-    p.add_argument("--receiver", choices=list(RECEIVERS), default="auto")
     p.add_argument("--updates", type=int, default=10000)
     p.add_argument("--batch", type=int, default=256)
     p.add_argument("--hidden", type=int, default=64)
@@ -54,8 +53,8 @@ def main(argv=None):
     train, test = fixed_n_split(n, K, args.n_train, np.random.default_rng([args.seed, n, K, args.n_train, 20261117]),
                                 info=split_info)
     sender = make_sender(args.sender, K * n, n, args.hidden)
-    receiver = RECEIVERS[args.receiver](n, K, n, args.hidden)
-    L = getattr(receiver, "msg_len", None) or ends[-1]
+    receiver = Receiver(n, K, n, args.hidden)
+    L = ends[-1]
     opt = {id(m): OPTIMIZERS[args.optimizer](m.parameters(), args.lr) for m in (sender, receiver)}
     curve, train_successes = [], []
     resets = 0

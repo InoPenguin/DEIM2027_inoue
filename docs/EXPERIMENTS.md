@@ -24,8 +24,6 @@
 | 〃 d = 4–7（相図） | `f12_d58` | `cov_n` の n = 5–7 = 15 | 5–8 | 1–20 +x50 | 3,000 | 付録 相図 12 通り版 |
 | 〃 K の d = 4 | `f12_d5k` | `cov_k` の条件 = 10 | 5 | 1–20 +x50 | 500 | 図4（d = 0–4） |
 | RQ2 網羅率 75%（K） | `c75_k_d2`、`e3_cov` | n = 4、K = 3（48 通り）、4（192 通り）× 5 Sender | 2 / 1, 3 | 1–20 | 200 / 400 | 付録 RQ2 網羅率 75% 版、check の旧版 |
-| 行動空間 | `c75_stup`、`c75_rtup` | Sender がタプル / Receiver がタプル | 1–4 | 1–20 | 各 1,600 | check（旧版の図）、表 |
-| 行動空間 + reset | `c75_rr_stup`、`c75_rr_rtup` | 同上 + Receiver reset | 1–4 | 1–20 | 各 1,600 | 表 |
 | 最適化手法 | `c75_opt_{adamw,rmsprop,sgdm,sgd}` | n = 4–7 × 4 Sender（SGD は入力1回の GRU も） | 1 | 1–10 | 160 / 160 / 160 / 200 | 表（Adam は `c75_seq_d13`） |
 
 ## 部分報酬（`--reward partial`）

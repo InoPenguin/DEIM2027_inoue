@@ -72,7 +72,7 @@ def onehot_tasks(tasks, n):
 # 1バッチ分ゲームを行う
 def play(sender, receiver, tasks, n, ends, greedy=False):
     x, t = onehot_tasks(tasks, n)
-    syms, s_logp, s_ent = sender(x, getattr(receiver, "msg_len", None) or ends[-1], greedy=greedy)
+    syms, s_logp, s_ent = sender(x, ends[-1], greedy=greedy)
     with torch.nn.utils.parametrize.cached():
         vals, r_logp, r_ent = receiver(syms, ends, greedy=greedy)
     return dict(ok=vals == t, s_logp=s_logp, s_ent=s_ent, r_logp=r_logp, r_ent=r_ent)

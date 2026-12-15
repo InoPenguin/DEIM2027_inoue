@@ -24,7 +24,7 @@ tankyu/toy/                 学習
   grids.py                  条件名とグリッドの定義、まだ結果のない試行だけを 64 並列で実行
 tankyu/figs/                図表（論文の図ごと）
   base.py                   土台：ほかの図が import する共通部品（グリッドの場所・色・大きさ・信頼区間）、図6 の元データ
-  allornothing.py           全か無か版の RQ1（行動空間、相図）・RQ3（位置プローブ、図6 幾何）と表（tables.md）
+  allornothing.py           全か無か版の RQ1（相図、対策）・RQ3（図6 幾何）と表（tables.md）
   phase.py                  図2 RQ1 相図（L4 = 未知の正解率 > 1/n）
   remedies.py               図3 RQ1 対策（Receiver reset と部分報酬）
   rq2_fixed12.py            図4 RQ2 学習 12 通り固定、付録の相図 12 通り版
