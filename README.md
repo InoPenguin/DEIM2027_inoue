@@ -30,7 +30,7 @@ tankyu/figs/                図表（論文の図ごと）
   lib/                      上の図のコードが import する部品
     analysis.py             読み込み・相図のレベル・色
     d0.py、gru1.py          相図の境界線・タイトル、入力1回の GRU の扱い
-    geometry.py、verify.py  RQ3 の幾何の計算、試行の比較
+    geometry.py             RQ3 の幾何の計算
 docs/EXPERIMENTS.md         実験（グリッド）の一覧と、論文の図との対応
 docs/CODE_GUIDE.md          コードの説明
 ```

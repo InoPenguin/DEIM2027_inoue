@@ -44,15 +44,11 @@
 - 報酬（`--reward`）
   - `all`（全か無か）：全属性が正しいときだけ 1。
   - `partial`（部分報酬）：正しい属性の割合。評価はどちらも「全属性が正しい」割合です。
-- 論文の d は、ゲームの d から 1 を引いた値です（論文の d = 0 はゲームの d = 1）。
+- 論文の d は、ゲームの d から 1 を引いた値です（論文の d = 0 はゲームの d = 1）。ゲームの d は 1 以上です。
 
-**未知の組み合わせ（`--holdout`）**
+**学習に使う組み合わせ（`--holdout fixed_n_mp`）**
 
-| 値 | 学習で出さない課題 |
-|---|---|
-| `fixed_n_mp` | 学習に使う組み合わせを `--n_train` 通りに固定し、各属性の値の対（minimal pair）が学習に少なくとも1つずつ入るように選ぶ。分け方はシードだけで決まる（論文の網羅率 75% と、学習 12 通り固定） |
-| `fixed_n` | 同上で、対の条件なし |
-| `diag`、`sum`、`sum_subset` | (k, (k+2) mod n) / 属性の和 ≡ 0 (mod n) / その部分集合（以前の版の論文で使用） |
+学習に使う組み合わせを `--n_train` 通りに固定し、各属性の値の対（minimal pair）が学習に少なくとも1つずつ入るように選びます。残りが未知の組み合わせです。分け方はシードだけで決まります（論文の網羅率 75% と、学習 12 通り固定）。
 
 **Sender（`--sender`）**
 
@@ -65,17 +61,15 @@
 | `orth` | `_orth_nofb` | 同上で、A を直交行列に保つ（直交 Sender） |
 | `grut` | `_grut` | K 個の記号を1つのメッセージとしてまとめて出す GRU（Sender がタプルの対照条件） |
 
-**Receiver と学習の変種（論文で使うもの）**
+**Receiver と学習の変種**
 
 | 引数 | 内容 |
 |---|---|
-| `--receiver step_tuple` / `joint` | 行動空間の比較（Sender がタプル / Receiver がタプル） |
+| `--receiver step_tuple` / `joint` | 行動空間の比較（Sender がタプル / Receiver がタプル）。`joint` は全記号を読んでから全属性を一度に答える Receiver（`JointReceiver`） |
 | `--receiver_reset_every 2500` | Receiver とその Adam を 2500 更新ごとに初期化（3回）。条件名の頭に `rr_` |
 | `--reward partial` | 部分報酬 |
 | `--optimizer`、`--lr` | 最適化手法の比較（表） |
 | `--save_models` | 学習後のモデルを `.pt` で保存（RQ3 の幾何に使う）。乱数の引き方は変わらない |
-
-`--receiver_cell`、`--intrinsic`、`--algo a2c`、`--gamma` などは論文では使っていません（指定しない限り、元の計算のまま）。
 
 **学習**
 
@@ -98,7 +92,7 @@
 ## 3. `grids.py`：条件とグリッド、並列実行
 
 - **`CONDITIONS`**：条件名から `game.py` の引数への対応です。例：`covmp_n5k2N19_orth_nofb` = K=2、n=5、学習 19 通り（`fixed_n_mp`）、直交 Sender。
-- **`GRIDS`**：グリッド（条件 × ゲームの d × シード、追加の引数）の定義です。開発中のグリッドも含みます。論文で使うものは `docs/EXPERIMENTS.md` にあります。
+- **`GRIDS`**：グリッド（条件 × ゲームの d × シード、追加の引数）の定義です。論文で使う 28 個だけで、一覧は `docs/EXPERIMENTS.md` にあります。
 - **`EXT`**（`x50_all`、`x50_part`）：論文の図のグリッドのシード 21–50 を、元のグリッドのフォルダに追加します。
 - **実行**：`python -m tankyu.toy.grids --grid <名前>` で、まだ結果がない試行だけを 64 並列で実行します（時間のかかる試行から）。実行中の試行は `<out>.claim` で印を付け、ほかのジョブは 45 分間それを飛ばします。
 
@@ -127,7 +121,6 @@
 | `analysis.py` | json の読み込み（`load`、`load_sender`）、相図のレベル（`level`、`maj`）、色・記号 |
 | `d0.py`、`gru1.py` | 相図の境界線とタイトル（`draw_boundaries`、`TITLE`）、入力1回の GRU の読み込み。`base.py` が import する |
 | `geometry.py` | RQ3 の幾何（属性の違いを表すベクトルの角度と大きさ、`geometry()`） |
-| `verify.py` | 試行の json の比較（`compare`）。`geometry.py` が import する |
 
 ---
 
