@@ -1,7 +1,7 @@
 """Geometry of the task codes of the linear-state Senders over time (added 2026-11-16; no training).
 
-    python -m tankyu.toy.geometry --root <run JSONs> --models <root>[,<root>...] [--out results/geometry]
-    python -m tankyu.toy.geometry --root <run JSONs> --rerun results/toy_models      # see below
+    python -m tankyu.figs.lib.geometry --root <run JSONs> --models <root>[,<root>...] [--out results/geometry]
+    python -m tankyu.figs.lib.geometry --root <run JSONs> --rerun results/toy_models      # see below
 
 State of a linear-state Sender at step t for the task (a, b): h_t = A^t (W_1 e_a + W_2 e_b), t = 0 .. 2d - 1 (the steps
 at which a symbol is read out). Per run and per t:
@@ -14,7 +14,7 @@ For two random directions in 64 dimensions the expected |cos| is 0.100 (RANDOM_C
 
 Models: the original runs of the linear / non-expansive linear Senders did not save their models. --rerun re-runs the
 succeeded ones with the same command and seed plus --save_models (which does not touch the random draws) and checks
-every re-run against its original JSON (tankyu/toy/verify.py compare). The orthogonal Senders' models are those saved
+every re-run against its original JSON (tankyu/figs/lib/verify.py compare). The orthogonal Senders' models are those saved
 the same way on 2026-11-15 (tankyu2026 Graph/2026-11-15/repro).
 Writes <out>/result.txt, data.json (all per-step and per-run values), fig_geometry_time.png / .pdf.
 """
@@ -26,8 +26,8 @@ import os
 import numpy as np
 import torch
 
-from tankyu.toy.analysis import ARCH, CELL, COLOR, LABEL, JA, MARKER, load, load_sender, path
-import tankyu.toy.analysis as an
+from tankyu.figs.lib.analysis import ARCH, CELL, COLOR, LABEL, JA, MARKER, load, load_sender, path
+import tankyu.figs.lib.analysis as an
 
 SENDERS = ("linear", "spec", "orth")
 NS, DS, SEEDS = (4, 5), (1, 2, 3), range(1, 21)
@@ -46,7 +46,7 @@ def grid_of(sender, s):
 
 def rerun(root, dest, workers):
     from tankyu.toy.grids import command, run_all
-    from tankyu.toy.verify import compare
+    from tankyu.figs.lib.verify import compare
     todo = []
     for sn in ("linear", "spec"):
         for n in NS:

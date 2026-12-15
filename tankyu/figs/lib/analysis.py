@@ -1,6 +1,6 @@
 """Every toy-model figure and table of the paper, from the run JSONs of tankyu/toy/grids.py. No training.
 
-    python -m tankyu.toy.analysis [--root results/toy] [--models <root of the .pt files>] [--out results/paper_toy]
+    python -m tankyu.figs.lib.analysis [--root results/toy] [--models <root of the .pt files>] [--out results/paper_toy]
 
 --root    run JSONs, <root>/<grid>/<condition>/delay{d}_seed{s}.json
 --models  saved models (<grid>/<condition>/delay{d}_seed{s}.pt) for the eigen-angles of the orthogonal A (C3) and, for
@@ -43,7 +43,7 @@ LABEL = {"gru": "GRU", "linear": "Linear", "spec": "Non-expansive linear", "orth
 JA = {"gru": "GRU", "linear": "線形", "spec": "非拡大線形", "orth": "直交"}
 COLOR = {"gru": "#7a7a7a", "linear": "#e69f00", "spec": "#009e73", "orth": "#0072b2"}  # Okabe-Ito
 MARKER = {"gru": "o", "linear": "^", "spec": "s", "orth": "D"}
-LINESTYLE = {}  # solid unless set (tankyu/toy/analysis_gru1_all.py draws the input-once GRU dashed)
+LINESTYLE = {}  # solid unless set (tankyu/figs/lib/gru1.py draws the input-once GRU dashed)
 ARCH = {"gru": "gru", "linear": "lin_nofb", "spec": "spec_nofb", "orth": "orth_nofb"}
 CELL = {3: "n3", 4: "n4", 5: "k5m1", 7: "n7"}
 COND3 = {2: "a2n3sum", 3: "a3n3", 4: "a4n3", 5: "a5n3"}

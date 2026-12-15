@@ -1,6 +1,6 @@
 """Paper figures and tables at coverage 75 % under the NEW delay definition (2026-11-28; reads runs only, no training).
 
-    python -m tankyu.toy.figs_1128 [--new results/toy] [--out Graph/paper_deim/figs_1128]
+    python -m tankyu.figs.base [--new results/toy] [--out Graph/build/base]
 
 NEW d = game d - 1 (game d = the --delay of tankyu/toy/game.py): new d = 0 is game d = 1, Sender and Receiver exchange
 one symbol / action per step with no extra waiting. The no-delay game (game d = 0) and the both-tuple game are not used.
@@ -28,9 +28,9 @@ import scipy.stats as st
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-import tankyu.toy.analysis as an
-import tankyu.toy.analysis_d0 as a0
-from tankyu.toy.analysis import BSTYLE, LVCOL, load, load_sender, maj
+import tankyu.figs.lib.analysis as an
+import tankyu.figs.lib.d0 as a0
+from tankyu.figs.lib.analysis import BSTYLE, LVCOL, load, load_sender, maj
 from tankyu.toy.grids import COVLEVEL, cov_cond
 
 NEW, OUT = "results/toy", None
@@ -493,8 +493,8 @@ GEO_S = ("linear", "spec", "orth")
 
 def geometry_runs():
     """per succeeded run (seen >= .9) of the linear-state Senders, n = 4, 5, new d 0-2: per step t = 0 .. 2 gd - 1 the
-    mean |cos| of (ingredient difference, goal difference) pairs and the mean norms (tankyu/toy/geometry.py)"""
-    from tankyu.toy.geometry import RANDOM_COS, geometry
+    mean |cos| of (ingredient difference, goal difference) pairs and the mean norms (tankyu/figs/lib/geometry.py)"""
+    from tankyu.figs.lib.geometry import RANDOM_COS, geometry
     R, miss = [], []
     for sn in GEO_S:
         for n in (4, 5):
@@ -635,7 +635,7 @@ def tables(D0):
     T = ["# 表の数値（網羅率 75%、新しい d の定義、2026-11-28）", "",
          "新しい d = これまでの d − 1。K=2、n=4,5,6,7、学習に使う組み合わせ 12 / 19 / 27 / 37 通り（網羅率 75%、B.3 と同じ選び方、"
          "シードごと）。成功 = 既知の正解率 ≥ 0.9。未知 = 訓練にない組み合わせで両属性とも正解した割合（greedy）。SD は ddof=1。"
-         "作成：`tankyu/toy/figs_1128.py`。", ""]
+         "作成：`tankyu/figs/base.py`。", ""]
     T += ["## 表2：新しい d=0 における既知・未知の正解率", "",
           "両者逐次、シード 1–20（各セル20試行）。平均 ± SD。", "",
           "| n | Sender | 既知 | 未知 | 成功 / 試行 |", "|---|---|---|---|---|"]
@@ -712,7 +712,7 @@ def main():
     global NEW, OUT
     p = argparse.ArgumentParser()
     p.add_argument("--new", default="results/toy")
-    p.add_argument("--out", default="Graph/paper_deim/figs_1128")
+    p.add_argument("--out", default="Graph/build/base")
     p.add_argument("--only", default="", help="comma-separated parts: delay,bar,phase,rq1delay,partial,rq2,geometry,probe,tables")
     a = p.parse_args()
     NEW = a.new.rstrip("/")

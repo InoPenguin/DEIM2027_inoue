@@ -1,8 +1,8 @@
 """Input-once GRU Sender on every toy condition the paper runs the GRU Sender in (2026-11-17; no training).
 
-    python -m tankyu.toy.analysis_gru1_all --root <original run JSONs> [--gru1 results/toy] [--out results/gru1_all]
+    python -m tankyu.figs.lib.gru1 --root <original run JSONs> [--gru1 results/toy] [--out results/gru1_all]
 
-The four Senders' runs are read from --root exactly as tankyu/toy/analysis.py reads them; the input-once GRU's from
+The four Senders' runs are read from --root exactly as tankyu/figs/lib/analysis.py reads them; the input-once GRU's from
 --gru1 (grids gru1_s1_20, gru1_seq_s1_20, gru1_seq_d48, gru1_opt_sgd, gru1_rq3 of tankyu/toy/grids.py). Output:
   J1  d = 1 (table 2): n | Sender | seen | unseen (mean ± SD, ddof 1, seeds 1-20) | successes .9
   J2  optimizers (table 4): n | Sender | Adam / SGD | successes .9 | unseen of succeeded (seeds 1-10)
@@ -21,8 +21,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
 
-import tankyu.toy.analysis as an
-from tankyu.toy.analysis import (BSTYLE, CELL, COND3, DS, KS, LVCOL, METRICS, NS, draw_boundaries, kn3, k2, level, load,
+import tankyu.figs.lib.analysis as an
+from tankyu.figs.lib.analysis import (BSTYLE, CELL, COND3, DS, KS, LVCOL, METRICS, NS, draw_boundaries, kn3, k2, level, load,
                                  maj, ms, out, stats)
 
 G1 = "results/toy"

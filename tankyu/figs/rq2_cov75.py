@@ -1,15 +1,15 @@
 """RQ2 figures split by condition (2026-12-01; reads runs only, no training).
 
-    python -m tankyu.toy.fig_rq2_cov75 [--out .../Graph/revise_ver1/rq2_75]
+    python -m tankyu.figs.rq2_cov75 [--out .../Graph/build/allornothing/rq2_75]
 
   rq2_cov75    main text: coverage 75 % only; left values n (K = 2, n = 4-7, 12 / 19 / 27 / 37 training pairs), right
                attributes K (n = 4, K = 2-4, 12 / 48 / 192 training items) = the right halves of rq2_n_combined /
                rq2_k_combined
   rq2_fixed12  appendix: 12 training combinations; left n (coverage 75, 48, 33, 24 %), right K (coverage 75, 19, 5 %)
                = the left halves of the two combined figures
-Same runs, colours, line styles, 95 % t intervals and chance lines (1/n^K) as tankyu/toy/figs_1128.py rq2(); PNG
+Same runs, colours, line styles, 95 % t intervals and chance lines (1/n^K) as tankyu/figs/base.py rq2(); PNG
 300 dpi + PDF (TrueType embedded), 17 cm wide. Also writes values.md (every point) and checks it against the RQ2 table
-of Graph/revise_ver1/tables.md.
+of Graph/build/allornothing/tables.md.
 """
 import argparse
 import os
@@ -18,13 +18,13 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-import tankyu.toy.figs_1128 as F
-import tankyu.toy.figs_1128_v2 as V2
-from tankyu.toy.figs_1128 import CM, N75, NS, ORDER, RC, ci, runs, sender_handles, std, vals, S20
+import tankyu.figs.base as F
+import tankyu.figs.allornothing as V2
+from tankyu.figs.base import CM, N75, NS, ORDER, RC, ci, runs, sender_handles, std, vals, S20
 
 KS = (2, 3, 4)
 KN = {2: 12, 3: 48, 4: 192}
-TABLES = "Graph/revise_ver1/tables.md"
+TABLES = "Graph/build/allornothing/tables.md"
 
 # (title, xs, src(x, sender, game d), chance, xlabel); the x tick labels are the bare n / K
 COV_N = ("values n", NS, lambda n, sn, gd: std(sn, n, gd, S20), [1 / n ** 2 for n in NS],
@@ -97,7 +97,7 @@ def check_tables():
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--out", default="Graph/revise_ver1/rq2_75")
+    p.add_argument("--out", default="Graph/build/allornothing/rq2_75")
     a = p.parse_args()
     os.makedirs(a.out, exist_ok=True)
     fig2("rq2_cov75", [COV_N, COV_K], 0.50, a.out)
@@ -105,7 +105,7 @@ def main():
     same = check_tables()
     md = ["# RQ2 の図の各点（rq2_cov75 / rq2_fixed12、2026-12-01）", "",
           "両者逐次、シード 1–20。平均 ± 95% 信頼区間の半幅（t 分布）（試行数）。新しい d。"
-          "作成：`tankyu/toy/fig_rq2_cov75.py`。", "",
+          "作成：`tankyu/figs/rq2_cov75.py`。", "",
           f"tables.md の RQ2 の表との照合：{'すべて同じ' if same else '違いあり（values.txt を参照）'}", ""]
     md += table("rq2_cov75（網羅率 75%）", [COV_N, COV_K]) + table("rq2_fixed12（学習 12 通り）", [FIX_N, FIX_K])
     open(f"{a.out}/values.md", "w").write("\n".join(md) + "\n")

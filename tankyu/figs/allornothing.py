@@ -1,8 +1,8 @@
 """v2 of the coverage-75 % paper figures (2026-11-29): fixes and the two combined figures; reads runs only.
 
-    python -m tankyu.toy.figs_1128_v2 [--out .../Graph/revise_ver1]
+    python -m tankyu.figs.allornothing [--out .../Graph/build/allornothing]
 
-Builds on tankyu/toy/figs_1128.py (same runs, colours, sizes). Changes:
+Builds on tankyu/figs/base.py (same runs, colours, sizes). Changes:
   rq1_action_space_delay            "GRU Sender" in the title (values unchanged)
   rq1_action_space_delay_by_sender  taller, so the two y labels do not touch
   rq1_phase_2 / rq1_phase_all       20 runs in every cell: new d 0-3 c75_seq_d13 / d4 (seeds 1-20), new d 4-7
@@ -25,12 +25,12 @@ import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-import tankyu.toy.figs_1128 as F
-from tankyu.toy.figs_1128 import (CM, COLOR, EN, ECOL, EMK, LABEL, LS, MARKER, NS, ORDER, RC, S10, S20, bar_ax, bar_kw,
+import tankyu.figs.base as F
+from tankyu.figs.base import (CM, COLOR, EN, ECOL, EMK, LABEL, LS, MARKER, NS, ORDER, RC, S10, S20, bar_ax, bar_kw,
                                   c75, ci, cond, inter_of, legend_below, out, pn, pooled, probe_of, runs,
                                   sender_handles, std, style_ax, vals)
 
-V1 = "Graph/paper_deim/figs_1128"
+V1 = "Graph/build/base"
 S1120 = range(11, 51)  # seeds 11-50 since 2026-12-10 (x50 grids)
 JA = {"gru": "GRU", "gru1": "GRU（入力1回）", "linear": "線形", "spec": "非拡大線形", "orth": "直交"}
 FEW = 3  # bars with fewer succeeded runs are hatched
@@ -340,7 +340,7 @@ def rq3_probe_compact():
 
 # ---------------------------------------------------------------- 1.7
 def rq3_geometry():
-    from tankyu.toy.geometry import RANDOM_COS
+    from tankyu.figs.lib.geometry import RANDOM_COS
     out("\n" + "=" * 100)
     out(f"rq3_geometry: as v1 (runs from {V1}/rq3_geometry_runs.json); dotted = E|cos| of two independent uniformly "
         f"random directions in 64-d = Gamma(32) / (sqrt(pi) Gamma(32.5)) = {RANDOM_COS:.4f}")
@@ -434,7 +434,7 @@ def numbers_rq2():
 # ---------------------------------------------------------------- main
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--out", default="Graph/revise_ver1")
+    p.add_argument("--out", default="Graph/build/allornothing")
     p.add_argument("--only", default="", help="comma-separated: delay,phase,remedies,probe,geometry")
     p.add_argument("--pdf_dir", default="", help="also write PDFs of the seven paper figures here (default: none, PNG only)")
     a = p.parse_args()
@@ -471,7 +471,7 @@ def main():
     head = ["# 表の数値 revise_ver1（網羅率 75%、新しい d の定義、2026-11-29）", "",
             "新しい d = これまでの d − 1。K=2、n=4,5,6,7、学習に使う組み合わせ 12 / 19 / 27 / 37 通り（網羅率 75%）。"
             "成功 = 既知の正解率 ≥ 0.9。既知・未知はどちらも、すべての属性が正しい割合（greedy）。"
-            "作成：`tankyu/toy/figs_1128_v2.py`。表 2〜5 と C1 は `Graph/paper_deim/figs_1128/tables.md` のまま（値は変わらない）。", ""]
+            "作成：`tankyu/figs/allornothing.py`。表 2〜5 と C1 は `Graph/build/base/tables.md` のまま（値は変わらない）。", ""]
     if not only:
         open(f"{a.out}/tables.md", "w").write("\n".join(head + T) + "\n")
     open(f"{a.out}/values{'_' + '_'.join(sorted(only)) if only else ''}.txt", "w").write("\n".join(F.LOG) + "\n")

@@ -1,7 +1,7 @@
 """Receiver reset at d = 0-3 (rq1_remedies_v2) and paired (per-seed) differences between Senders (2026-12-03; reads
 runs only, no training).
 
-    python -m tankyu.toy.fig_paired [--out Graph/revise_ver1/paired]
+    python -m tankyu.figs.remedies [--out Graph/build/allornothing/paired]
 
 Runs: both sequential, coverage 75 % (K = 2, n = 4-7, N = 12 / 19 / 27 / 37, B.3 split fixed by the seed), seeds 1-20.
   no reset    c75_seq_d13 / c75_seq_d4 (= rq1_action_space_delay_by_sender, both sequential)
@@ -23,9 +23,9 @@ import numpy as np
 import scipy.stats as st
 from matplotlib.lines import Line2D
 
-import tankyu.toy.figs_1128 as F
-import tankyu.toy.figs_1128_v2 as V
-from tankyu.toy.figs_1128 import CM, COLOR, LABEL, LS, MARKER, NS, ORDER, RC, ci, cond, pooled, std, runs, vals
+import tankyu.figs.base as F
+import tankyu.figs.allornothing as V
+from tankyu.figs.base import CM, COLOR, LABEL, LS, MARKER, NS, ORDER, RC, ci, cond, pooled, std, runs, vals
 
 JA = V.JA
 ND = (0, 1, 2, 3)
@@ -166,13 +166,13 @@ def tables():
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--out", default="Graph/revise_ver1/paired")
+    p.add_argument("--out", default="Graph/build/allornothing/remedies")
     a = p.parse_args()
     os.makedirs(a.out, exist_ok=True)
     md = ["# シードごとに対にした差と、遅延のある Receiver reset（2026-12-03）", "",
           "両者逐次（2 は他の行動空間も）、網羅率 75%（K=2、n=4〜7、学習 12 / 19 / 27 / 37 通り）、シード 1〜20、新しい d。"
           "対 = 同じ (n, シード)。同じシードなら学習と評価の分け方が同じです。値は「平均の差 [95% 信頼区間]（対の数）」、"
-          "t 分布。**†** = 信頼区間が 0 をまたぐ。作成：`tankyu/toy/fig_paired.py`（`scripts/fig_paired.sh`、debug-g）。", "",
+          "t 分布。**†** = 信頼区間が 0 をまたぐ。作成：`tankyu/figs/remedies.py`（`scripts/fig_paired.sh`、debug-g）。", "",
           "Receiver reset（d=1〜3 を含む）は c75_rr_seq（11/28 に game d 1〜4 = 新しい d 0〜3、シード 1〜20 で回したもの）。"
           "reset なしは c75_seq_d13 / c75_seq_d4（rq1_action_space_delay_by_sender の両者逐次と同じ試行）。", ""]
     md += tables()

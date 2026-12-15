@@ -1,6 +1,6 @@
 """RQ2 / RQ1 with 12 training combinations (2026-12-03; reads runs only, no training).
 
-    python -m tankyu.toy.fig_fixed12 [--out .../Graph/revise_ver1/fixed12]
+    python -m tankyu.figs.rq2_fixed12 [--out .../Graph/build/allornothing/fixed12]
 
   rq2_fixed12_main       main text: 12 training combinations; left values n (K = 2, n = 4-7, coverage 75, 48, 33,
                          24 %), right attributes K (n = 4, K = 2-4, coverage 75, 19, 5 %); columns new d = 0-3
@@ -23,12 +23,12 @@ import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-import tankyu.toy.fig_rq2_cov75 as R
-import tankyu.toy.figs_1128 as F
-import tankyu.toy.figs_1128_v2 as V
-from tankyu.toy.analysis import BSTYLE, LVCOL, maj
-from tankyu.toy.figs_1128 import CM, GN, NS, ORDER, RC, S20, ci, pn, runs, sender_handles, vals
-from tankyu.toy.phase_1n import level_1n
+import tankyu.figs.rq2_cov75 as R
+import tankyu.figs.base as F
+import tankyu.figs.allornothing as V
+from tankyu.figs.lib.analysis import BSTYLE, LVCOL, maj
+from tankyu.figs.base import CM, GN, NS, ORDER, RC, S20, ci, pn, runs, sender_handles, vals
+from tankyu.figs.phase import level_1n
 
 JA = V.JA
 KS = (2, 3, 4)
@@ -204,7 +204,7 @@ def phase(out_dir):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--out", default="Graph/revise_ver1/fixed12")
+    p.add_argument("--out", default="Graph/build/allornothing/fixed12")
     p.add_argument("--d04", action="store_true",
                    help="only rq2_fixed12_main_d04 (new d 0-4; K = 3, 4 at d 4 from f12_d5k) and values_d04.md")
     a = p.parse_args()
@@ -216,7 +216,7 @@ def main():
         mono, cnt = monotone(M, nds=nds)
         md = ["# rq2_fixed12_main_d04 の数値（2026-12-05）", "",
               "両者逐次（全か無か）、シード 1–20、新しい d=0–4。平均 ± 95% 信頼区間の半幅（t 分布）（試行数）。"
-              "d=4：n は f12_d58 / c75_seq_d58(b)、K=3・4 は f12_d5k。作成：`tankyu/toy/fig_fixed12.py --d04`。", ""]
+              "d=4：n は f12_d58 / c75_seq_d58(b)、K=3・4 は f12_d5k。作成：`tankyu/figs/rq2_fixed12.py --d04`。", ""]
         md += T + ["", "## n・K が増えると正解率が上がる箇所", ""]
         md += [f"- {t}・{'既知' if k == 'seen' else '未知'}：{c[0]} / {c[1]} 組で上がる" for (t, k), c in cnt.items()]
         md += [""] + mono + [""]
@@ -229,7 +229,7 @@ def main():
     mono, cnt = monotone(M)
     md = ["# 学習 12 通り固定の図の数値（2026-12-03）", "",
           "両者逐次、シード 1–20、新しい d。平均 ± 95% 信頼区間の半幅（t 分布）（試行数）。"
-          "作成：`tankyu/toy/fig_fixed12.py`（`scripts/fig_fixed12.sh`、debug-g）。", "",
+          "作成：`tankyu/figs/rq2_fixed12.py`（`scripts/fig_fixed12.sh`、debug-g）。", "",
           "## 1. rq2_fixed12_main の各点", ""] + T + [""]
     md += phase(a.out)
     md += ["## 3. n・K が増えると正解率が上がる箇所", "",

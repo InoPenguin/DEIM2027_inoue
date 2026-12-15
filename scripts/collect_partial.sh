@@ -1,12 +1,9 @@
 #!/bin/sh
-# Collects the figures of the partial-reward version of the paper into Graph/paper_partial/ (same layout as
-# scripts/paper_allornothing.sh) and copies values.md. File copies only: run after scripts/paper_figs.sh (it calls this
-# script at the end). Re-running replaces the folder's copies.
 cd "$(dirname "$0")/.."
 O=Graph/paper_partial
 mkdir -p $O/main $O/appendix $O/check
 rm -f $O/main/* $O/appendix/* $O/check/* $O/*.md
-G=Graph/revise_ver1_partial/v2
+G=Graph/build/partial
 LIST="
 main|fig2_rq1_phase_3_1n_part|$G/rq1_phase_3_1n_part|RQ1 相図、GRU・線形・直交の 3 パネル（部分報酬、L4 = 未知 > 1/n、網羅率 75%）
 main|fig3_rq1_reward_reset_part|$G/rq1_reward_reset_part|RQ1 左：全か無か vs 部分報酬（d=0–7）、右：部分報酬で Receiver reset あり / なし（d=0–3）
@@ -28,7 +25,7 @@ check|old_rq3_probe_seq_part_old|$G/rq3_probe_seq_part_old|位置プローブの
 {
   echo "# 部分報酬あり版の論文の図（$(date +%Y-%m-%d) にまとめたもの）"
   echo
-  echo "元のファイルのコピーです（元はそのまま）。作成：\`scripts/paper_partial.sh\`。main = 本文（番号は全か無か版と同じ図番号）、appendix = 付録、check = 別案・旧版。数値は values.md（$G/values.md のコピー）。図1 ゲームの時刻の流れは報酬に関係しないので全か無か版と共通（サーバーに無い）。"
+  echo "元のファイルのコピーです（元はそのまま）。作成：\`scripts/collect_partial.sh\`。main = 本文（番号は全か無か版と同じ図番号）、appendix = 付録、check = 別案・旧版。数値は values.md（$G/values.md のコピー）。図1 ゲームの時刻の流れは報酬に関係しないので全か無か版と共通（サーバーに無い）。"
   echo
   echo "| 区分 | ファイル | 内容 | 元のファイル | 元の更新日時 | PDF |"
   echo "|---|---|---|---|---|---|"

@@ -2,32 +2,37 @@
 
 論文の結果（遅延シグナリングゲーム = トイの実験）を再現するための、最小限のコードです。論文の図表は、ここにある学習と図のコードだけで出せます。
 
-- 学習：`tankyu/toy/game.py`（1試行）、`tankyu/toy/grids.py`（論文のグリッドの定義と並列実行）
-- 図表：`tankyu/toy/figs_*.py` ほか（学習はせず、学習結果の json を読むだけ）
+- 学習：`tankyu/toy/`（ゲーム本体と、実験条件の定義・並列実行）
+- 図表：`tankyu/figs/`（学習はせず、学習結果の json を読むだけ）
 
 論文は「全か無かの報酬」版と「部分報酬」版の2つがあり、どちらの図もここから出ます。図の各点・各マスは、基本はシード 1–50 の 50 試行です。どの図がどのグリッドを読むか、各グリッドの試行数は `docs/EXPERIMENTS.md` にあります。
 
 ## 構成
 
 ```
-scripts/env.sh                 ジョブ共通の環境（仮想環境・PYTHONPATH）
-scripts/toy_grid.sh            学習：グリッド単位（qsub -v GRID=...）
-scripts/paper_figs.sh          図表：論文の図と表をすべて描き、Graph/paper_allornothing・Graph/paper_partial にまとめる
-scripts/paper_allornothing.sh  全か無か版の図を Graph/paper_allornothing/ に集める（paper_figs.sh が最後に呼ぶ）
-scripts/paper_partial.sh       部分報酬版の図を Graph/paper_partial/ に集める（同上）
-tankyu/toy/game.py             遅延シグナリングゲーム（K 属性、5種の Sender、毎ステップ行動する Receiver）
-tankyu/toy/grids.py            条件名とグリッドの定義、まだ結果のない試行だけを 64 並列で実行
-tankyu/toy/analysis.py         共通の読み込み・指標・描画の部品
-tankyu/toy/figs_1128.py        網羅率 75% の図表の土台（他の図のコードが import する共通部品も）
-tankyu/toy/figs_1128_v2.py     RQ1・RQ3 の図の改訂版と表（tables.md）
-tankyu/toy/phase_1n.py         RQ1 相図（L4 = 未知の正解率 > 1/n）
-tankyu/toy/fig_paired.py       RQ1 対策（Receiver reset と部分報酬）、シードで対にした差
-tankyu/toy/fig_fixed12.py      RQ2 学習 12 通り固定、相図の 12 通り版
-tankyu/toy/fig_rq2_cov75.py    RQ2 網羅率 75% 版（付録）
-tankyu/toy/figs_part2.py       部分報酬版の図すべてと、全か無か版の RQ3 位置プローブ
-tankyu/toy/analysis_d0.py、analysis_gru1_all.py、geometry.py、verify.py   上の図のコードが import する部品
-docs/EXPERIMENTS.md            実験（グリッド）の一覧と、論文の図との対応
-docs/CODE_GUIDE.md             コードの説明
+scripts/
+  env.sh                    ジョブ共通の環境（仮想環境・PYTHONPATH）
+  train.sh                  学習：グリッド単位（qsub -v GRID=...）
+  figures.sh                図表：論文の図と表をすべて描き、最後に下の 2 つで集める
+  collect_allornothing.sh   全か無か版の図を Graph/paper_allornothing/ に集める
+  collect_partial.sh        部分報酬版の図を Graph/paper_partial/ に集める
+tankyu/toy/                 学習
+  game.py                   遅延シグナリングゲーム（1 条件 × 1 シードの学習）
+  grids.py                  条件名とグリッドの定義、まだ結果のない試行だけを 64 並列で実行
+tankyu/figs/                図表（論文の図ごと）
+  base.py                   土台：ほかの図が import する共通部品（グリッドの場所・色・大きさ・信頼区間）、図6 の元データ
+  allornothing.py           全か無か版の RQ1（行動空間、相図）・RQ3（位置プローブ、図6 幾何）と表（tables.md）
+  phase.py                  図2 RQ1 相図（L4 = 未知の正解率 > 1/n）
+  remedies.py               図3 RQ1 対策（Receiver reset と部分報酬）
+  rq2_fixed12.py            図4 RQ2 学習 12 通り固定、付録の相図 12 通り版
+  rq2_cov75.py              付録 RQ2 網羅率 75% 版
+  partial.py                部分報酬版の図すべてと、全か無か版の図5（位置プローブ）
+  lib/                      上の図のコードが import する部品
+    analysis.py             読み込み・相図のレベル・色
+    d0.py、gru1.py          相図の境界線・タイトル、入力1回の GRU の扱い
+    geometry.py、verify.py  RQ3 の幾何の計算、試行の比較
+docs/EXPERIMENTS.md         実験（グリッド）の一覧と、論文の図との対応
+docs/CODE_GUIDE.md          コードの説明
 ```
 
 ## 準備
@@ -39,11 +44,11 @@ Python 3.11 と `requirements.txt` の版（torch 2.10、numpy 1.26、scipy 1.12
 ### 1. 学習
 
 ```sh
-qsub -v GRID=c75_seq_d13:c75_seq_d4:c75_seq_d58:c75_seq_d58b scripts/toy_grid.sh
+qsub -v GRID=c75_seq_d13:c75_seq_d4:c75_seq_d58:c75_seq_d58b scripts/train.sh
 ```
 
 - 1ジョブで 1 ノード、64 試行を並列に実行します。1試行は 2〜15 分です。
-- 終わった試行は飛ばします。ほかのジョブが実行中の試行も飛ばすので、同じグリッドに複数のジョブを投入できます。時間切れになったら、ログ（`LOG/toy_grid.<ジョブ>.<グリッド>.txt`）の最初の行が `0 runs` になるまで再投入してください。
+- 終わった試行は飛ばします。ほかのジョブが実行中の試行も飛ばすので、同じグリッドに複数のジョブを投入できます。時間切れになったら、ログ（`LOG/train.<ジョブ>.<グリッド>.txt`）の最初の行が `0 runs` になるまで再投入してください。
 - 結果は `results/toy/<グリッド>/<条件>/delay{d}_seed{s}.json` に出ます。`--save_models` 付きのグリッドは、学習後のモデル（`.pt`）も出ます。
 - シード 21–50 は `GRID=x50_all`（全か無か）と `GRID=x50_part`（部分報酬）で、元のグリッドのフォルダに追加されます。
 - 論文に必要なグリッドは `docs/EXPERIMENTS.md` にあります。
@@ -55,12 +60,20 @@ qsub -v GRID=c75_seq_d13:c75_seq_d4:c75_seq_d58:c75_seq_d58b scripts/toy_grid.sh
 すべてのグリッドが終わってから実行します。
 
 ```sh
-qsub scripts/paper_figs.sh                     # 全部を1ジョブで
-# 30 分の debug-g に収めるなら、順番に PART=v1, all1, all2, part1, part2, collect
-qsub -v PART=v1 scripts/paper_figs.sh
+qsub scripts/figures.sh                       # 全部を1ジョブで
+qsub -v PART=base scripts/figures.sh          # 1段ずつ（30 分の debug-g に収める場合）
 ```
 
-順番を守ってください。後の段は前の段の出力を読みます（例：`v1` が書く `Graph/paper_deim/figs_1128/rq3_geometry_runs.json` を `all1` が読む）。
+段は次の順に実行してください。後の段は前の段の出力を読みます。
+
+| 段（PART） | 実行するコード | 出力 |
+|---|---|---|
+| `base` | `figs/base.py` | `Graph/build/base/`（図6 の元データ `rq3_geometry_runs.json` など） |
+| `allornothing1` | `figs/allornothing.py`、`phase.py`、`remedies.py` | `Graph/build/allornothing/`（`phase/`、`remedies/`、`tables.md`） |
+| `allornothing2` | `figs/rq2_fixed12.py`（`--d04` も）、`partial.py --only probe_all` | `Graph/build/allornothing/`（`fixed12/`、図5） |
+| `partial1` | `figs/partial.py` | `Graph/build/partial/`（`values.md`） |
+| `partial2` | `figs/partial.py --only phase12,reset_diff` | 同上 |
+| `collect` | `collect_allornothing.sh`、`collect_partial.sh` | 下の 2 つのフォルダ |
 
 最後に次の2つのフォルダができます。それぞれに `index.md`（図の一覧と元のファイル）があります。
 

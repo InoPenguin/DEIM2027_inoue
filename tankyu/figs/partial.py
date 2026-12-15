@@ -1,6 +1,6 @@
 """Partial reward as the default (request of 2026-12-03; reads runs only, no training).
 
-    python -m tankyu.toy.figs_part2 [--out Graph/revise_ver1_partial/v2] [--only phase,reset,rq2,probe,geometry,paired]
+    python -m tankyu.figs.partial [--out Graph/build/partial] [--only phase,reset,rq2,probe,geometry,paired]
 
 Partial reward = R = (right attributes) / K during training; evaluation unchanged (all attributes right). Both
 sequential, K = 2, coverage 75 % (B.3 split, the same split for the same seed), seeds 1-NR (NR runs per cell, 4 NR per
@@ -32,13 +32,13 @@ import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-import tankyu.toy.fig_fixed12 as X
-import tankyu.toy.fig_paired as PR
-import tankyu.toy.figs_1128 as F
-import tankyu.toy.figs_1128_v2 as V
-from tankyu.toy.analysis import BSTYLE, LVCOL, load, load_sender, maj
-from tankyu.toy.figs_1128 import CM, COLOR, GN, LABEL, LS, MARKER, NS, ORDER, RC, S10, S20, c75, ci, pn, runs, vals
-from tankyu.toy.phase_1n import NR, level_1n
+import tankyu.figs.rq2_fixed12 as X
+import tankyu.figs.remedies as PR
+import tankyu.figs.base as F
+import tankyu.figs.allornothing as V
+from tankyu.figs.lib.analysis import BSTYLE, LVCOL, load, load_sender, maj
+from tankyu.figs.base import CM, COLOR, GN, LABEL, LS, MARKER, NS, ORDER, RC, S10, S20, c75, ci, pn, runs, vals
+from tankyu.figs.phase import NR, level_1n
 
 JA = V.JA
 S1120 = range(11, 51)  # seeds 11-50 since 2026-12-10 (x50 grids)
@@ -363,7 +363,7 @@ def probe(src=None, name="rq3_probe_seq_part", rw="部分報酬"):
 
 # --------------------------------------------------------------------------------------------------- 5. geometry
 def geometry_runs():
-    from tankyu.toy.geometry import RANDOM_COS, geometry
+    from tankyu.figs.lib.geometry import RANDOM_COS, geometry
     R, miss = [], []
     for sn in F.GEO_S:
         for n in (4, 5):
@@ -459,7 +459,7 @@ DEFAULT = [k for k in PARTS if k not in ("phase12", "rq2_d02", "reset_diff", "pr
 def main():
     global OUT
     p = argparse.ArgumentParser()
-    p.add_argument("--out", default="Graph/revise_ver1_partial/v2")
+    p.add_argument("--out", default="Graph/build/partial")
     p.add_argument("--only", default="", help="comma or colon separated: " + ",".join(PARTS))
     a = p.parse_args()
     OUT = a.out
@@ -467,7 +467,7 @@ def main():
     only = [k for k in a.only.replace(":", ",").split(",") if k] or DEFAULT
     MD.extend(["# 部分報酬をデフォルトにした版の図と数値（2026-12-03）", "",
                "学習は部分報酬（R = 正しい属性の数 / K）、評価はすべての属性が正しい割合。両者逐次、K=2、網羅率 75%"
-               f"（RQ2 以外）、シード 1〜{NR}。作成：`tankyu/toy/figs_part2.py`（`scripts/figs_part2.sh`、debug-g）。", ""])
+               f"（RQ2 以外）、シード 1〜{NR}。作成：`tankyu/figs/partial.py`（`scripts/figs_part2.sh`、debug-g）。", ""])
     for k in only:
         PARTS[k]()
     name = "values" + ("" if only == DEFAULT else "_" + "_".join(only))

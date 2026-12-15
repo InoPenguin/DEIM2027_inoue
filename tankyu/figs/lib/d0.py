@@ -1,10 +1,10 @@
 """No-delay game (d = 0) next to the delayed game (2026-11-17; no training).
 
-    python -m tankyu.toy.analysis_d0 --root <original run JSONs> [--new results/toy] [--out results/d0]
+    python -m tankyu.figs.lib.d0 --root <original run JSONs> [--new results/toy] [--out results/d0]
 
 Runs: d = 0 from <new>/d0_seq (tankyu/toy/grids.py), K = 2, n = 3, 4, 5, 7, held-out (k, (k+2) mod n), five Senders,
-seeds 1-20. d >= 1: the four Senders as tankyu/toy/analysis.py reads them from --root (d = 1-3 seeds 1-20, d = 4-8 seeds
-1-10), the input-once GRU as tankyu/toy/analysis_gru1_all.py reads it from --new (the 11/16-17 grids).
+seeds 1-20. d >= 1: the four Senders as tankyu/figs/lib/analysis.py reads them from --root (d = 1-3 seeds 1-20, d = 4-8 seeds
+1-10), the input-once GRU as tankyu/figs/lib/gru1.py reads it from --new (the 11/16-17 grids).
 Output (result.txt sections, data.json, figures 17 cm wide, 9 pt, PNG 300 dpi + PDF):
   D1  d = 0, 1, 2, 3: n x Sender | seen | unseen (mean ± SD, ddof 1) | successes .9 / runs, seeds 1-20
   D2  structure of the succeeded runs (table 3's metrics), d = 0 and d = 1, n pooled, seeds 1-20
@@ -22,9 +22,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
 
-import tankyu.toy.analysis as an
-import tankyu.toy.analysis_gru1_all as g1
-from tankyu.toy.analysis import BSTYLE, CELL, KS, LVCOL, METRICS, NS, level, load, maj, ms, out
+import tankyu.figs.lib.analysis as an
+import tankyu.figs.lib.gru1 as g1
+from tankyu.figs.lib.analysis import BSTYLE, CELL, KS, LVCOL, METRICS, NS, level, load, maj, ms, out
 
 NEW = "results/toy"
 ORDER = ("gru", "gru1", "linear", "spec", "orth")

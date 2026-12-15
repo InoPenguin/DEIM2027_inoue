@@ -1,6 +1,6 @@
 """Phase diagram with the L4 criterion 1/n instead of .5 (2026-11-29; no training).
 
-    python -m tankyu.toy.phase_1n [--out Graph/revise_ver1/phase_1n]
+    python -m tankyu.figs.phase [--out Graph/build/allornothing/phase_1n]
 
 Same runs, cumulative majority and drawing as rq1_phase of figs_1128_v2.py (both sequential, NR runs in every cell);
 only L4 changes: k >= 2 and unseen > 1/n (was unseen >= .5). k = round(seen * C), C = 12 / 19 / 27 / 37.
@@ -19,10 +19,10 @@ import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-import tankyu.toy.figs_1128 as F
-import tankyu.toy.figs_1128_v2 as V
-from tankyu.toy.analysis import maj
-from tankyu.toy.figs_1128 import CM, N75, NS, ORDER, RC, runs
+import tankyu.figs.base as F
+import tankyu.figs.allornothing as V
+from tankyu.figs.lib.analysis import maj
+from tankyu.figs.base import CM, N75, NS, ORDER, RC, runs
 
 JA = V.JA
 DS = range(8)
@@ -85,7 +85,7 @@ def figures(grid):
 def main():
     global OUT
     p = argparse.ArgumentParser()
-    p.add_argument("--out", default="Graph/revise_ver1/phase_1n")
+    p.add_argument("--out", default="Graph/build/allornothing/phase")
     OUT = p.parse_args().out
     os.makedirs(OUT, exist_ok=True)
     R = collect()
@@ -106,7 +106,7 @@ def main():
     md.extend(["# 相図：L4 の基準を 1/n にした版（2026-11-29）", "",
                "新しい学習はしていません。rq1_phase_2 / rq1_phase_all と同じ試行（両者逐次、各セル " + str(NR) + " 試行。"
                "シード 1〜" + str(NR) + "）から描き直しました。"
-               "作成：`tankyu/toy/phase_1n.py`（`scripts/phase_1n.sh`、debug-g）。", "",
+               "作成：`tankyu/figs/phase.py`（`scripts/phase_1n.sh`、debug-g）。", "",
                "- **変えたのは L4 だけ**：k ≥ 2 かつ 未知 > 1/n（前は 未知 ≥ 0.5）。k = round(既知 × C)、C = 12 / 19 / 27 / 37。",
                f"- **多数決**：前と同じ累積の多数決（{NR} 試行中 {NR // 2} 試行以上が達した最も高い段階）。",
                "- **図**：rq1_phase_2_1n（GRU・直交）、rq1_phase_all_1n（5 種）。PNG と PDF。色・境界線・セルの数字（既知 / 未知の平均）は前と同じ。", "",

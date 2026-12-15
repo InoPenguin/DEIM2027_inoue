@@ -1,6 +1,6 @@
 # 実験の一覧
 
-論文の図表が読むグリッドの一覧です。グリッドの定義は `tankyu/toy/grids.py`、学習は `scripts/toy_grid.sh`、図は `scripts/paper_figs.sh` です。
+論文の図表が読むグリッドの一覧です。グリッドの定義は `tankyu/toy/grids.py`、学習は `scripts/train.sh`、図は `scripts/figures.sh` です。
 
 共通の設定：K = 2（RQ2 の K を除く）、REINFORCE（バッチ平均のベースライン）、Adam 学習率 1e-3、エントロピー係数 0.01、バッチ 256、10,000 更新、隠れ次元 64、評価は 500 更新ごと。Sender は5種（GRU、入力1回の GRU、線形、非拡大線形、直交）です。
 
@@ -47,15 +47,15 @@
 
 | 論文の図 | 全か無か版 | 部分報酬版 |
 |---|---|---|
-| 図2 RQ1 相図（GRU・線形・直交） | `phase_1n.py` → `rq1_phase_3_1n` | `figs_part2.py` → `rq1_phase_3_1n_part` |
-| 図3 RQ1 対策 | `fig_paired.py` → `rq1_remedies_v2` | `figs_part2.py` → `rq1_reward_reset_part` |
-| 図4 RQ2 学習 12 通り固定（n と K、d = 0–4） | `fig_fixed12.py --d04` → `rq2_fixed12_main_d04` | `figs_part2.py` → `rq2_fixed12_main_part` |
-| 図5 RQ3 位置プローブと交互作用率（d = 0） | `figs_part2.py --only probe_all` → `rq3_probe_seq` | `figs_part2.py` → `rq3_probe_seq_part` |
-| 図6 RQ3 属性の違いを表すベクトル | `figs_1128.py`（値）→ `figs_1128_v2.py` → `rq3_geometry` | `figs_part2.py` → `rq3_geometry_part` |
-| 付録 | `fig_fixed12.py`、`phase_1n.py`、`figs_1128_v2.py` | `figs_part2.py` |
+| 図2 RQ1 相図（GRU・線形・直交） | `phase.py` → `rq1_phase_3_1n` | `partial.py` → `rq1_phase_3_1n_part` |
+| 図3 RQ1 対策 | `remedies.py` → `rq1_remedies_v2` | `partial.py` → `rq1_reward_reset_part` |
+| 図4 RQ2 学習 12 通り固定（n と K、d = 0–4） | `rq2_fixed12.py --d04` → `rq2_fixed12_main_d04` | `partial.py` → `rq2_fixed12_main_part` |
+| 図5 RQ3 位置プローブと交互作用率（d = 0） | `partial.py --only probe_all` → `rq3_probe_seq` | `partial.py` → `rq3_probe_seq_part` |
+| 図6 RQ3 属性の違いを表すベクトル | `base.py`（値）→ `allornothing.py` → `rq3_geometry` | `partial.py` → `rq3_geometry_part` |
+| 付録 | `rq2_fixed12.py`、`phase.py`、`allornothing.py` | `partial.py` |
 
-図1（ゲームの時刻の流れ）は実験の結果ではないので、ここにはありません。全体の一覧は、`scripts/paper_allornothing.sh` と `scripts/paper_partial.sh` の `LIST` にあります。
+図1（ゲームの時刻の流れ）は実験の結果ではないので、ここにはありません。全体の一覧は、`scripts/collect_allornothing.sh` と `scripts/collect_partial.sh` の `LIST` にあります。
 
 ## 注意
 
-- 全か無か版の図6（`rq3_geometry`）は、`figs_1128.py` が書く `rq3_geometry_runs.json` から描きます。論文の図6は 2026-11-28 にこれを計算したときのシードによるもので、シードを 50 に増やしたあとは計算し直していません。このリポジトリで一から作ると、シード 1–50 の値になり、論文の図6と違う可能性があります。
+- 全か無か版の図6（`rq3_geometry`）は、`tankyu/figs/base.py` が書く `rq3_geometry_runs.json` から描きます。論文の図6は 2026-11-28 にこれを計算したときのシードによるもので、シードを 50 に増やしたあとは計算し直していません。このリポジトリで一から作ると、シード 1–50 の値になり、論文の図6と違う可能性があります。

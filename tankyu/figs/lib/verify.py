@@ -1,6 +1,6 @@
 """Same-seed re-runs of a subset of the paper's toy runs with tankyu/toy/game.py, compared with the original run JSONs.
 
-    python -m tankyu.toy.verify --orig <original results root> [--root results/verify_toy] [--compare_only]
+    python -m tankyu.figs.lib.verify --orig <original results root> [--root results/verify_toy] [--compare_only]
 
 The subset covers every grid, every Sender, K = 2-5, all three held-out rules, the four optimizers and the entropy
 grids. A run matches when the learning curve, the rewarded episodes of every update, the training / held-out tasks,

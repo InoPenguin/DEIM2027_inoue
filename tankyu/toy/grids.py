@@ -5,7 +5,7 @@
 
 Each run is one process of tankyu/toy/game.py; results land in <root>/<grid>/<condition>/delay{d}_seed{s}.json (the
 layout the original runs used, Graph/2026-10-04/toy_signaling/ in tankyu2026). Finished runs are skipped, so a grid
-can be split over several jobs or resumed. Run via qsub (scripts/toy_grid.sh), never on the login node.
+can be split over several jobs or resumed. Run via qsub (scripts/train.sh), never on the login node.
 
 Grid names and condition names are those of the original runs (tankyu2026 tankyu/toy/run_grid.py), with only the
 conditions the paper uses. Common settings (all grids): REINFORCE, batch 256, 10,000 updates, hidden 64, Adam lr 1e-3,
@@ -217,7 +217,7 @@ GRIDS = {
     # the same for the linear and non-expansive linear Senders
     "linctl_main": dict(conditions=[f"seq_{c}_{s}" for c in ("n3", "n4", "k5m1", "n7") for s in ("lin_nofb", "spec_nofb")],
                         delays=D18, seeds=S10, extra=BASE),
-    # preregistered replication: all four Senders, d = 1-3, NEW seeds 11-20 (frozen test: tankyu/toy/analysis.py prereg)
+    # preregistered replication: all four Senders, d = 1-3, NEW seeds 11-20 (frozen test: tankyu/figs/lib/analysis.py prereg)
     "linctl_prereg": dict(conditions=[f"seq_{c}_{s}" for c in ("n3", "n4", "k5m1", "n7") for s in ALL4],
                           delays=[1, 2, 3], seeds=list(range(11, 21)), extra=BASE + ["--save_models"]),
     # input-once GRU Sender (2026-11-16): the fig_rq2_delay setting for n = 4, 5, d = 1-3, seeds 1-20

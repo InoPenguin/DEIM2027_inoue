@@ -8,20 +8,20 @@
 
 ```
 学習
-  scripts/toy_grid.sh ─→ tankyu/toy/grids.py ─→ tankyu/toy/game.py（1試行 = 1プロセス、64 並列）
+  scripts/train.sh ─→ tankyu/toy/grids.py ─→ tankyu/toy/game.py（1試行 = 1プロセス、64 並列）
                                                    └→ results/toy/<グリッド>/<条件>/delay{d}_seed{s}.json（+ .pt）
 
-図表（学習はしない。json と .pt を読むだけ）
-  scripts/paper_figs.sh
-    v1     figs_1128.py      ─→ Graph/paper_deim/figs_1128/   （RQ3 幾何の試行ごとの値、RQ2 の旧図）
-    all1   figs_1128_v2.py   ─→ Graph/revise_ver1/            （v1 の出力を読む。tables.md）
-           phase_1n.py       ─→ Graph/revise_ver1/phase_1n/
-           fig_paired.py     ─→ Graph/revise_ver1/paired/
-    all2   fig_fixed12.py    ─→ Graph/revise_ver1/fixed12/    （fig_rq2_cov75.py が tables.md と照合）
-           figs_part2.py --only probe_all ─→ Graph/revise_ver1/
-    part1  figs_part2.py     ─→ Graph/revise_ver1_partial/v2/ （部分報酬版、values.md）
-    part2  figs_part2.py --only phase12,reset_diff
-    collect paper_allornothing.sh, paper_partial.sh ─→ Graph/paper_allornothing/, Graph/paper_partial/
+図表（学習はしない。json と .pt を読むだけ。コードはすべて tankyu/figs/）
+  scripts/figures.sh（PART = 段）
+    base           base.py          ─→ Graph/build/base/            （図6 の元データ、RQ2 の旧図）
+    allornothing1  allornothing.py  ─→ Graph/build/allornothing/    （base の出力を読む。tables.md）
+                   phase.py         ─→ Graph/build/allornothing/phase/
+                   remedies.py      ─→ Graph/build/allornothing/remedies/
+    allornothing2  rq2_fixed12.py   ─→ Graph/build/allornothing/fixed12/（rq2_cov75.py が tables.md と照合）
+                   partial.py --only probe_all ─→ Graph/build/allornothing/（図5）
+    partial1       partial.py       ─→ Graph/build/partial/         （部分報酬版、values.md）
+    partial2       partial.py --only phase12,reset_diff
+    collect        collect_allornothing.sh, collect_partial.sh ─→ Graph/paper_allornothing/, Graph/paper_partial/
 ```
 
 計算はすべて qsub のジョブで実行します。`scripts/env.sh` が、仮想環境と PYTHONPATH をすべてのジョブで同じように設定します。
@@ -104,21 +104,30 @@
 
 ---
 
-## 4. 図表のコード
+## 4. 図表のコード（`tankyu/figs/`）
 
 学習はせず、`results/toy/` の json（と RQ3 の幾何では `.pt`）を読むだけです。出力は `Graph/` です。
 
+**論文の図ごとのコード**
+
 | ファイル | 内容 |
 |---|---|
-| `analysis.py` | 共通部品：json の読み込み（`load`、`load_sender`）、相図のレベル（`level`、`maj`）、色・記号 |
-| `analysis_d0.py`、`analysis_gru1_all.py` | 共通部品（色・線種、入力1回の GRU の扱い）。`figs_1128.py` が import する |
-| `geometry.py`、`verify.py` | RQ3 の幾何（属性の違いを表すベクトルの角度と大きさ、`geometry()`）。`verify.py` は `geometry.py` が import する比較関数 |
-| `figs_1128.py` | 網羅率 75% の図表の土台。ほかの図のコードが、グリッドの場所（`runs`、`c75` など）、色、図の大きさ、信頼区間（`ci`）をここから import する。RQ3 の幾何の試行ごとの値を `rq3_geometry_runs.json` に書く |
-| `figs_1128_v2.py` | RQ1（行動空間、相図）、RQ3（位置プローブ、幾何）の改訂版、表（`tables.md`） |
-| `phase_1n.py` | RQ1 相図。レベル L4 = 既知の組み合わせのうち 2 通り以上に正解し（k = round(既知の正解率 × 学習の組み合わせ数) ≥ 2）、未知の正解率 > 1/n。各マスは 50 試行の累積多数決 |
-| `fig_paired.py` | RQ1 対策：Receiver reset（d = 0–3）と部分報酬。同じ (n, シード) で対にした差 |
-| `fig_fixed12.py`、`fig_rq2_cov75.py` | RQ2：学習 12 通り固定で n と K を変える（本文）、網羅率 75% 版（付録）、相図の 12 通り版 |
-| `figs_part2.py` | 部分報酬版の図すべて（相図、報酬と reset、RQ2、位置プローブ、幾何）と、全か無か版の位置プローブ（`--only probe_all`）。数値は `values.md` |
+| `base.py` | 網羅率 75% の図表の土台。ほかの図のコードが、グリッドの場所（`runs`、`c75` など）、色、図の大きさ、信頼区間（`ci`）をここから import する。RQ3 の幾何の試行ごとの値を `rq3_geometry_runs.json` に書く |
+| `allornothing.py` | 全か無か版の RQ1（行動空間、相図）、RQ3（位置プローブ、図6 幾何）、表（`tables.md`） |
+| `phase.py` | 図2 RQ1 相図。レベル L4 = 既知の組み合わせのうち 2 通り以上に正解し（k = round(既知の正解率 × 学習の組み合わせ数) ≥ 2）、未知の正解率 > 1/n。各マスは 50 試行の累積多数決 |
+| `remedies.py` | 図3 RQ1 対策：Receiver reset（d = 0–3）と部分報酬。同じ (n, シード) で対にした差 |
+| `rq2_fixed12.py` | 図4 RQ2：学習 12 通り固定で n と K を変える。付録の相図 12 通り版 |
+| `rq2_cov75.py` | 付録 RQ2 網羅率 75% 版（`rq2_fixed12.py` が使う） |
+| `partial.py` | 部分報酬版の図すべて（相図、報酬と reset、RQ2、位置プローブ、幾何）と、全か無か版の図5 位置プローブ（`--only probe_all`）。数値は `values.md` |
+
+**部品（`tankyu/figs/lib/`）**
+
+| ファイル | 内容 |
+|---|---|
+| `analysis.py` | json の読み込み（`load`、`load_sender`）、相図のレベル（`level`、`maj`）、色・記号 |
+| `d0.py`、`gru1.py` | 相図の境界線とタイトル（`draw_boundaries`、`TITLE`）、入力1回の GRU の読み込み。`base.py` が import する |
+| `geometry.py` | RQ3 の幾何（属性の違いを表すベクトルの角度と大きさ、`geometry()`） |
+| `verify.py` | 試行の json の比較（`compare`）。`geometry.py` が import する |
 
 ---
 
@@ -127,7 +136,7 @@
 | 何 | 場所 |
 |---|---|
 | 試行ごとの結果 | `results/toy/<グリッド>/<条件>/delay{d}_seed{s}.json`（`.pt`） |
-| 図表（途中） | `Graph/paper_deim/figs_1128/`、`Graph/revise_ver1/`、`Graph/revise_ver1_partial/v2/` |
+| 図表（途中） | `Graph/build/base/`、`Graph/build/allornothing/`、`Graph/build/partial/` |
 | 論文の図のまとめ | `Graph/paper_allornothing/`、`Graph/paper_partial/`（`index.md` に一覧） |
 | ジョブのログ | `LOG/` |
 

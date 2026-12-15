@@ -94,7 +94,7 @@ curve, rewarded episodes per update) and, with --save_models, the state dicts ne
 This module merges the two scripts the paper's runs were made with (tankyu/toy/signaling.py --receiver_action seq for
 K = 2 / diag, tankyu/toy/signaling3.py otherwise, tankyu2026 working tree of 2026-11-15). Parameter creation, the order of
 random draws and the final evaluations are kept, so a run with the same arguments reproduces the original run exactly
-(tankyu/toy/verify.py checks this against the original JSONs).
+(tankyu/figs/lib/verify.py checks this against the original JSONs).
 """
 import argparse
 import itertools
