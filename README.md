@@ -4,7 +4,7 @@
 - `signaling/figs/`：学習結果の json から論文の図を描く
 - `scripts/`：Miyabi（PBS）用のジョブ
 
-Python 3.11、`requirements.txt` の版を使いました。`scripts/env.sh` は `VENV` で指定した仮想環境を読み込みます。
+Python 3.11、`requirements.txt` の版を使用。`scripts/env.sh` は `VENV` で指定した仮想環境を読み込みます。
 論文の d は、コードの `--delay` から 1 を引いた値です。
 
 ## 学習
