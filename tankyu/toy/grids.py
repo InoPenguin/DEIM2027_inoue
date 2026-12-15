@@ -12,6 +12,7 @@ COVLEVEL = {25: {4: 4, 5: 6, 6: 9, 7: 12}, 50: {4: 8, 5: 12, 6: 18, 7: 24}, 75: 
 C75 = [(n, COVLEVEL[75][n]) for n in (4, 5, 6, 7)]
 
 
+# 網羅率の条件名（n、学習の組み合わせ数 N、Sender）
 def cov_cond(n, N, s):
     return f"{'covfix' if N == n else 'covmp'}_n{n}k2N{N}_{s}"
 
@@ -80,12 +81,14 @@ EXT = {
 }
 
 
+# 1試行の出力先と実行コマンド
 def command(grid, cond, d, s, root):
     out = os.path.join(root, grid, cond, f"delay{d}_seed{s}.json")
     return out, ["python", "-m", "tankyu.toy.game", "--delay", str(d), "--seed", str(s), "--out", out] \
         + CONDITIONS[cond] + GRIDS[grid]["extra"]
 
 
+# グリッドのうち、まだ結果のない試行のコマンド一覧
 def jobs_of(grids, root, only=None, delays=None, seeds=None):
     jobs = []
     for grid in grids:
@@ -117,6 +120,7 @@ def jobs_of(grids, root, only=None, delays=None, seeds=None):
     return sorted(jobs, key=cost)
 
 
+# コマンドを並列に実行（ほかのジョブが実行中の試行は飛ばす）
 def run_all(jobs, workers):
     env = dict(os.environ, OMP_NUM_THREADS="1", MKL_NUM_THREADS="1")
 
@@ -145,6 +149,7 @@ def run_all(jobs, workers):
             print(line, flush=True)
 
 
+# 入口
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--grid", required=True, help="comma-separated grid names (see GRIDS)")

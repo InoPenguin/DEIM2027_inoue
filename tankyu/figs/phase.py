@@ -22,6 +22,7 @@ OUT = None
 md = []
 
 
+# 相図のレベル（L4 = 未知 > 1/n）
 def level_1n(seen, unseen, n):
     k = int(round(seen * N75[n]))
     if k >= 2:
@@ -29,6 +30,7 @@ def level_1n(seen, unseen, n):
     return 1 if k == 0 else 2
 
 
+# 図を PNG と PDF で保存
 def save(fig, name):
     fig.savefig(f"{OUT}/{name}.png", dpi=300, bbox_inches="tight", pad_inches=0.02)
     fig.savefig(f"{OUT}/{name}.pdf", bbox_inches="tight", pad_inches=0.02)
@@ -36,6 +38,7 @@ def save(fig, name):
     print(f"  -> {name}.png / .pdf", flush=True)
 
 
+# 相図の各マスの値を集める
 def collect():
     R = {}
     for sn in ORDER:
@@ -47,6 +50,7 @@ def collect():
     return R
 
 
+# 図2 RQ1 相図（3 パネル版と 5 Sender 版）
 def figures(grid):
     legend = [Patch(color=F.LVCOL(X - 1), label=lab) for X, lab in
               ((1, "L1  seen < 1/C"), (2, "L2  seen = 1/C"), (3, "L3  seen > 1/C"), (4, "L4  L3 + unseen > 1/n"))]
@@ -73,6 +77,7 @@ def figures(grid):
         save(fig, "rq1_phase_all_1n")
 
 
+# 入口
 def main():
     global OUT
     p = argparse.ArgumentParser()

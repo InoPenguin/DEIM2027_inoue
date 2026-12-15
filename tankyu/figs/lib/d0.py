@@ -18,25 +18,30 @@ NAME = dict(an.JA, gru1="入力1回GRU")
 D08 = list(range(0, 9))
 
 
+# 以前の d = 0 の試行の結果ファイル
 def path(sender, n, d, s):
     if d == 0:
         return f"{NEW}/d0_seq/seq_{CELL[n]}_{'gru1' if sender == 'gru1' else an.ARCH[sender]}/delay0_seed{s}.json"
     return g1.path(sender, n, d, s)
 
 
+# d ごとのシード
 def seeds_of(d):
     return range(1, 21) if d <= 3 else range(1, 11)
 
 
+# 結果を読む（無いシードも返す）
 def runs(sender, n, d, seeds):
     rs = [load(path(sender, n, d, s)) for s in seeds]
     return [r for r in rs if r], [s for s, r in zip(seeds, rs) if r is None]
 
 
+# 既知・未知の正解率
 def su(rs):
     return [r["seen"]["both"] for r in rs], [r["unseen"]["both"] for r in rs]
 
 
+# 以前の d = 0 の分析 D1
 def d1():
     out("=" * 100)
     out("D1. K = 2, held-out (k, (k+2) mod n), seeds 1-20; seen / unseen mean ± SD (ddof 1) over all runs; "
@@ -55,6 +60,7 @@ def d1():
     return res
 
 
+# 以前の d = 0 の分析 D2（構造）
 def d2():
     out("\n" + "=" * 100)
     out("D2. structure (table 3's format): K = 2, n in {3,4,5,7} pooled, seeds 1-20, succeeded runs (seen >= .9)")
@@ -76,6 +82,7 @@ def d2():
     return res
 
 
+# 以前の d = 0 の分析 D3（d = 0 と 1 の差）
 def d3():
     out("\n" + "=" * 100)
     out("D3. d = 0 -> d = 1 (same n and seed, n in {3,4,5,7}, seeds 1-20: 80 pairs per Sender); mean of d=1 minus d=0")
@@ -103,6 +110,7 @@ def d3():
     return res
 
 
+# 以前の d = 0 の分析 D4（遅延の図）
 def d4():
     out("\n" + "=" * 100)
     out("D4. fig_delay_from0: K = 2; d = 0-3 seeds 1-20, d = 4-8 seeds 1-10; cell = mean unseen (successes .9 / .5 / runs)")
@@ -120,6 +128,7 @@ def d4():
     return st
 
 
+# 相図の各マス（d = 0 を含む）
 def phase_grid(senders):
     grid = {}
     for sn in senders:
@@ -134,6 +143,7 @@ def phase_grid(senders):
     return grid
 
 
+# 相図のレベルの境界線（base.py が使う）
 def draw_boundaries(ax, L):
     for X in (1, 2, 3):
         up = L >= X + 1
@@ -149,6 +159,7 @@ TITLE = {"gru": "GRU Sender", "gru1": "GRU Sender (input once)", "linear": "Line
          "spec": "Non-expansive linear Sender", "orth": "Orthogonal Sender"}
 
 
+# 相図（d = 0 を含む）
 def phase_fig(grid, senders, name):
     panel = lambda ax, sn, fs: _panel(ax, grid, sn, fs)
     legend = [plt.Rectangle((0, 0), 1, 1, color=LVCOL(X - 1), label=lab) for X, lab in
@@ -181,6 +192,7 @@ def phase_fig(grid, senders, name):
     out(f"  -> {an.OUT}/{name}.png / .pdf")
 
 
+# 相図の1パネル
 def _panel(ax, grid, sn, fs):
     L = np.array([[grid[(sn, n, d)][2] for d in D08] for n in KS])
     ax.imshow(L, cmap=LVCOL, vmin=.5, vmax=4.5, origin="lower", aspect="auto")
@@ -197,6 +209,7 @@ def _panel(ax, grid, sn, fs):
     ax.set_title(TITLE[sn], fontsize=9, fontweight="bold")
 
 
+# 以前の d = 0 の分析 D5（相図）
 def d5():
     out("\n" + "=" * 100)
     out("D5. phase diagram with d = 0 (seeds 1-10 as f14): rows n, columns d = 0..8, 'seen/unseen L'")
@@ -216,6 +229,7 @@ def d5():
             for (sn, n, d), v in grid.items()}
 
 
+# 入口
 def main():
     global NEW
     p = argparse.ArgumentParser()

@@ -18,16 +18,19 @@ ND = (0, 1, 2, 3)
 EN = {2: "Sender のみタプル", 3: "Receiver のみタプル", 4: "両者逐次"}
 
 
+# 行動空間の条件・Sender・d ごとに n = 4–7 をまとめて読む
 def P(e, sn, nd, reset=False):
     return pooled(lambda n: cond(e, sn, n, nd + 1, reset=reset))
 
 
+# 同じ (n, シード) どうしの差
 def paired(a, b, f):
     keys = sorted(set(a) & set(b))
     d = np.array([f(a[k]) - f(b[k]) for k in keys])
     return d
 
 
+# 差の平均と 95% 区間の表示
 def fmt(d):
     if len(d) == 0:
         return "–（0）"
@@ -37,6 +40,7 @@ def fmt(d):
     return f"{m:+.3f} [{lo:+.3f}, {hi:+.3f}]（{len(d)}）{mark}"
 
 
+# Welch の t 検定
 def welch(x, y):
     x, y = np.asarray(x, float), np.asarray(y, float)
     if len(x) < 2 or len(y) < 2:
@@ -55,6 +59,7 @@ unseen = lambda r: r["unseen"]["both"]
 seen = lambda r: r["seen"]["both"]
 
 
+# 図3 RQ1 対策（Receiver reset と部分報酬）
 def remedies_v2(out_dir):
     T = ["## rq1_remedies_v2 の各点", "",
          "左：Receiver reset（両者逐次、n=4〜7 をまとめて）。平均 ± 95% 信頼区間の半幅（試行数）。", "",
@@ -121,6 +126,7 @@ def remedies_v2(out_dir):
     return T + [""]
 
 
+# 表：Sender どうしの対の差
 def tables():
     L = ["## 1. 未知の正解率：Sender どうしの差（両者逐次、網羅率 75%、n=4〜7 をまとめて）", "",
          "| 差 | " + " | ".join(f"d={d}" for d in ND) + " |", "|---|" + "---|" * 4]
@@ -149,6 +155,7 @@ def tables():
     return L
 
 
+# 入口
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out", default="Graph/build/allornothing/remedies")

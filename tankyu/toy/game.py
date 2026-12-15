@@ -20,15 +20,18 @@ OPTIMIZERS = {
 }
 
 
+# 属性の名前（json のキー）
 def attr_names(K):
     return {1: ["ing"], 2: ["ing", "goal"], 3: ["material", "cook", "goal"]}.get(K, [f"a{j}" for j in range(K)])
 
 
+# 学習の組み合わせの中に値の対が無い属性
 def no_pair_attrs(train):
     K = len(train[0])
     return [j for j in range(K) if len({t[:j] + t[j + 1:] for t in train}) == len(train)]
 
 
+# 学習と未知の組み合わせの分割（学習 n_train 通り、各属性に値の対を含む、シードだけで決まる）
 def fixed_n_split(n, K, n_train, rng, max_iter=200000, info=None):
     assert n <= n_train < n ** K
     restarts = -1
@@ -74,11 +77,13 @@ def fixed_n_split(n, K, n_train, rng, max_iter=200000, info=None):
         return train, [t for t in itertools.product(range(n), repeat=K) if t not in set(train)]
 
 
+# 課題を one-hot にする
 def onehot_tasks(tasks, n):
     t = torch.tensor(tasks)
     return torch.cat([F.one_hot(t[:, j], n) for j in range(t.shape[1])], 1).float(), t
 
 
+# GRU Sender（gru：前の記号も入力、grut：記号をまとめて出す）
 class Sender(nn.Module):
 
     def __init__(self, n_in, vocab, hidden, feedback=True):
@@ -108,6 +113,7 @@ class Sender(nn.Module):
         return torch.stack(out, 1), logp, ent
 
 
+# 線形 Sender（linear：制約なし、spec：非拡大、orth：直交）
 class LinearSender(nn.Module):
 
     def __init__(self, n_in, vocab, hidden, kind):
@@ -143,6 +149,7 @@ class LinearSender(nn.Module):
         return torch.stack(out, 1), logp, ent
 
 
+# 入力1回の GRU Sender
 class InputOnceGRUSender(nn.Module):
 
     def __init__(self, n_in, vocab, hidden):
@@ -168,6 +175,7 @@ class InputOnceGRUSender(nn.Module):
         return torch.stack(out, 1), logp, ent
 
 
+# Sender の種類名からモデルを作る
 def make_sender(kind, n_in, vocab, hidden):
     if kind == "gru":
         return Sender(n_in, vocab, hidden)
@@ -178,6 +186,7 @@ def make_sender(kind, n_in, vocab, hidden):
     return LinearSender(n_in, vocab, hidden, kind)
 
 
+# 毎ステップ行動する Receiver（両者逐次）
 class Receiver(nn.Module):
 
     def __init__(self, n, K, vocab, hidden):
@@ -223,6 +232,7 @@ class Receiver(nn.Module):
         return F.one_hot(symbols[:, t - 1] if t > 0 else torch.full((B,), self.vocab), self.vocab + 1).float()
 
 
+# 記号の組を最初に1回だけ見る Receiver（Sender がタプルの条件）
 class TupleStepReceiver(Receiver):
 
     def __init__(self, n, K, vocab, hidden):
@@ -239,6 +249,7 @@ class TupleStepReceiver(Receiver):
         return F.one_hot(torch.full((B, K), self.vocab), self.vocab + 1).float().reshape(B, -1)
 
 
+# 全記号を読んでから全属性を一度に答える Receiver（Receiver がタプルの条件）
 class JointReceiver(Receiver):
 
     def forward(self, symbols, ends, greedy=False):
@@ -261,6 +272,7 @@ class JointReceiver(Receiver):
 RECEIVERS = {"auto": Receiver, "joint": JointReceiver, "step_tuple": TupleStepReceiver}
 
 
+# 1バッチ分ゲームを行う
 def play(sender, receiver, tasks, n, ends, greedy=False):
     x, t = onehot_tasks(tasks, n)
     syms, s_logp, s_ent = sender(x, getattr(receiver, "msg_len", None) or ends[-1], greedy=greedy)
@@ -269,6 +281,7 @@ def play(sender, receiver, tasks, n, ends, greedy=False):
     return dict(ok=vals == t, s_logp=s_logp, s_ent=s_ent, r_logp=r_logp, r_ent=r_ent)
 
 
+# 既知・未知の課題の正解率
 def evaluate(sender, receiver, tasks, n, ends, samples=200):
     if not tasks:
         return None
@@ -283,6 +296,7 @@ def evaluate(sender, receiver, tasks, n, ends, samples=200):
     return res
 
 
+# topsim（記号列の距離と課題の距離の順位相関）と、課題ごとの記号列
 def topsim(sender, n, K, steps):
     from scipy.stats import spearmanr
     tasks = list(itertools.product(range(n), repeat=K))
@@ -296,6 +310,7 @@ def topsim(sender, n, K, steps):
     return float(rho) if rho == rho else 0.0, {",".join(map(str, t)): syms[i].tolist() for i, t in enumerate(tasks)}
 
 
+# 位置プローブ
 def positional_probe(sender, train, test, n, K, steps, vocab, samples=200, alpha=0.5):
     with torch.no_grad():
         xs, ts = onehot_tasks(train * samples, n)
@@ -318,6 +333,7 @@ def positional_probe(sender, train, test, n, K, steps, vocab, samples=200, alpha
     return out
 
 
+# 交互作用率
 def interaction_share(sender, train, n, steps):
     with torch.no_grad():
         sender(onehot_tasks(train, n)[0], steps, greedy=True)
@@ -331,12 +347,14 @@ def interaction_share(sender, train, n, steps):
     return float(res / tot) if tot > 1e-12 else 0.0
 
 
+# パラメータを初期化し直す（Receiver reset）
 def reinit(module):
     for m in module.modules():
         if hasattr(m, "reset_parameters") and m is not module:
             m.reset_parameters()
 
 
+# 1試行の学習と評価、結果を json に書く
 def main(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument("--n_attr", type=int, default=2, help="number of attributes K")

@@ -17,6 +17,7 @@ NAME = dict(an.JA, gru1="入力1回GRU")
 _path, _path3 = an.path, an.path3
 
 
+# 入力1回の GRU の結果ファイル（K = 2）
 def path(sender, n, d, s, grid=None):
     if sender != "gru1":
         return _path(sender, n, d, s, grid)
@@ -29,22 +30,26 @@ def path(sender, n, d, s, grid=None):
     return f"{G1}/{g}/seq_{CELL[n]}_gru1/delay{d}_seed{s}.json"
 
 
+# 入力1回の GRU の結果ファイル（K ≥ 3）
 def path3(sender, K, d, s):
     if sender != "gru1":
         return _path3(sender, K, d, s)
     return f"{G1}/gru1_rq3/{COND3[K]}_gru1/delay{d}_seed{s}.json" if K <= 4 and d <= 3 else None
 
 
+# 結果を読む（無いシードも返す）
 def runs(sender, n, d, seeds, grid=None):
     rs = [load(path(sender, n, d, s, grid)) for s in seeds]
     miss = [s for s, r in zip(seeds, rs) if r is None]
     return [r for r in rs if r], miss
 
 
+# 既知・未知の正解率
 def seen_unseen(rs):
     return [r["seen"]["both"] for r in rs], [r["unseen"]["both"] for r in rs]
 
 
+# 以前の入力1回の GRU の分析 J1（d = 1）
 def j1():
     out("=" * 100)
     out("J1. d = 1 (table 2): K = 2, seeds 1-20; seen / unseen mean ± SD (ddof 1) over all runs")
@@ -60,6 +65,7 @@ def j1():
     return res
 
 
+# 以前の入力1回の GRU の分析 J2（最適化手法）
 def j2():
     out("\n" + "=" * 100)
     out("J2. optimizers (table 4): K = 2, d = 1, seeds 1-10; Adam lr 1e-3 / SGD lr 1")
@@ -77,6 +83,7 @@ def j2():
     return res
 
 
+# 以前の入力1回の GRU の分析 J3
 def j3():
     out("\n" + "=" * 100)
     out("J3. table 5's aggregation: K = 2, n in {3,4,5,7} x d (12 cells n x d for d = 1-3), 10 seeds per cell")
@@ -98,6 +105,7 @@ def j3():
     return res
 
 
+# 以前の入力1回の GRU の分析 J4（構造）
 def j4():
     out("\n" + "=" * 100)
     out("J4. structure (table 3): K = 2, d = 1, n in {3,4,5,7} pooled, seeds 1-20, succeeded runs (seen >= .9)")
@@ -112,6 +120,7 @@ def j4():
     return res
 
 
+# 以前の入力1回の GRU の図
 def figures_and_j5():
     out("\n" + "=" * 100)
     out("J5. every plotted cell; cell = mean unseen (seen >= .9 / seen >= .5 / runs)")
@@ -140,6 +149,7 @@ def figures_and_j5():
     return {"rq2_delay": pooled, "rq3_attributes_s20_k2_4": t20, "phase": grid}
 
 
+# 以前の相図
 def phase3():
     out(" f14 phase diagram, seeds 1-10: rows n, columns d = 1..8, 'seen/unseen L'")
     grid = {}
@@ -192,6 +202,7 @@ def phase3():
     return {f"{sn}_n{n}_d{d}": dict(seen=v[0], unseen=v[1], level=v[2]) for (sn, n, d), v in grid.items()}
 
 
+# 入口
 def main():
     global G1
     p = argparse.ArgumentParser()

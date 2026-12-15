@@ -35,23 +35,28 @@ RC = {"font.size": 9, "axes.titlesize": 9, "axes.labelsize": 9, "xtick.labelsize
 LOG = []
 
 
+# ログに出力（values.txt に残す）
 def out(s=""):
     print(s)
     LOG.append(s)
 
 
+# グリッド・条件・ゲームの d・シードから結果ファイルの場所
 def pn(grid, cond, gd, seeds=S20):
     return {s: f"{NEW}/{grid}/{cond}/delay{gd}_seed{s}.json" for s in seeds}
 
 
+# ゲームの d ごとのシード
 def seeds_of(gd):
     return S20 if gd <= 4 else S10
 
 
+# 網羅率 75% の条件名
 def c75(n, sn):
     return cov_cond(n, N75[n], GN[sn])
 
 
+# 両者逐次・網羅率 75% の結果ファイル
 def std(sn, n, gd, seeds=None, reward="all"):
     if reward == "partial":
         g = "c75_part_d14" if gd <= 4 else "c75_part_d58"
@@ -60,6 +65,7 @@ def std(sn, n, gd, seeds=None, reward="all"):
     return pn(g, c75(n, sn), gd, seeds or seeds_of(gd))
 
 
+# 行動空間の条件（2：Sender がタプル、3：Receiver がタプル、4：両者逐次）の結果ファイル
 def cond(e, sn, n, gd, reset=False):
     rr = "rr_" if reset else ""
     if e == 4:
@@ -69,18 +75,22 @@ def cond(e, sn, n, gd, reset=False):
     return pn(f"c75_{rr}rtup", rr + c75(n, sn), gd)
 
 
+# 結果ファイルを読む（無いものは除く）
 def runs(paths):
     return {s: r for s, r in ((s, load(p)) for s, p in paths.items()) if r is not None}
 
 
+# n = 4–7 をまとめて読む
 def pooled(fn):
     return {(n, s): r for n in NS for s, r in runs(fn(n)).items()}
 
 
+# 指標の値を配列にする
 def vals(rs, key):
     return np.array([r[key]["both"] for r in rs.values()])
 
 
+# 平均と 95% 信頼区間の半幅（t 分布）
 def ci(v):
     v = np.asarray(v, float)
     if len(v) < 2:
@@ -88,6 +98,7 @@ def ci(v):
     return v.mean(), st.t.ppf(0.975, len(v) - 1) * v.std(ddof=1) / np.sqrt(len(v))
 
 
+# 図を PNG と PDF で保存
 def save(fig, name):
     for ext in ("png", "pdf"):
         fig.savefig(f"{OUT}/{name}.{ext}", dpi=300, bbox_inches="tight", pad_inches=0.02)
@@ -95,12 +106,14 @@ def save(fig, name):
     out(f"  -> {name}.png / .pdf")
 
 
+# 折れ線グラフの軸の体裁
 def style_ax(ax):
     ax.set_ylim(-0.04, 1.04)
     ax.set_yticks([0, 0.5, 1])
     ax.grid(alpha=0.3)
 
 
+# 棒グラフの軸の体裁
 def bar_ax(ax):
     ax.set_ylim(0, 1.04)
     ax.set_yticks([0, 0.5, 1])
@@ -109,11 +122,13 @@ def bar_ax(ax):
     ax.spines[["top", "right"]].set_visible(False)
 
 
+# Sender の凡例
 def sender_handles(senders=ORDER):
     return [Line2D([], [], color=COLOR[s], marker=MARKER[s], ms=4, lw=1.4, ls=LS.get(s, "-"), label=LABEL[s])
             for s in senders]
 
 
+# 棒グラフの色と線種
 def bar_kw(sn, filled=True):
     if filled:
         return dict(color=COLOR[sn], alpha=0.5 if sn == "gru1" else 1.0, edgecolor=COLOR[sn],
@@ -121,21 +136,25 @@ def bar_kw(sn, filled=True):
     return dict(facecolor="white", edgecolor=COLOR[sn], hatch="////", lw=0.8, ls="--" if sn == "gru1" else "-")
 
 
+# 棒グラフの凡例
 def bar_handles():
     return [Patch(label=LABEL[s], **bar_kw(s)) for s in ORDER]
 
 
+# 凡例を図の下に置く
 def legend_below(fig, handles, ncol, bottom):
     fig.tight_layout(rect=(0, bottom, 1, 1))
     fig.legend(handles=handles, loc="lower center", ncol=ncol, frameon=False, bbox_to_anchor=(0.5, 0.0),
                handlelength=2.0, columnspacing=1.0)
 
 
+# 試行数の範囲の表示
 def counts(rs_by):
     c = [len(x) for x in rs_by]
     return f"{min(c)}" if min(c) == max(c) else f"{min(c)}-{max(c)}"
 
 
+# RQ1 行動空間 × 遅延（GRU Sender）
 def rq1_action_space_delay():
     out("\n" + "=" * 100)
     out("rq1_action_space_delay: GRU Sender (as the 11/20 slide fig_mix_delay), columns n = 4-7, x = new d 0-3 "
@@ -164,6 +183,7 @@ def rq1_action_space_delay():
         save(fig, "rq1_action_space_delay")
 
 
+# RQ1 行動空間 × 遅延（Sender ごと）
 def rq1_action_space_delay_by_sender():
     out("\n" + "=" * 100)
     out("rq1_action_space_delay_by_sender (extra): columns = five Senders, n = 4-7 pooled (80 runs per point), "
@@ -192,6 +212,7 @@ def rq1_action_space_delay_by_sender():
         save(fig, "rq1_action_space_delay_by_sender")
 
 
+# RQ1 行動空間の棒グラフ（d = 0）
 def rq1_action_space_bar():
     out("\n" + "=" * 100)
     out("rq1_action_space_bar: new d = 0 (game d 1), n = 4-7 pooled, seeds 1-20 (80 runs per bar), mean ± 95% t; "
@@ -218,6 +239,7 @@ def rq1_action_space_bar():
     return D
 
 
+# RQ1 Receiver reset の棒グラフ（d = 0）
 def rq1_receiver_reset(D0):
     out("\n" + "=" * 100)
     out("rq1_receiver_reset: new d = 0 (game d 1), three conditions, Receiver + Adam re-initialised every 2,500 updates "
@@ -251,6 +273,7 @@ def rq1_receiver_reset(D0):
         save(fig, "rq1_receiver_reset")
 
 
+# 相図のレベル（網羅率 75%、L4 = 未知 ≥ 0.5）
 def level75(seen, unseen, n):
     right = int(round(seen * N75[n]))
     if right >= 2:
@@ -258,6 +281,7 @@ def level75(seen, unseen, n):
     return 1 if right == 0 else 2
 
 
+# 相図の1パネル
 def phase_panel(ax, grid, sn, fs):
     DS = range(8)
     L = np.array([[grid[(sn, n, d)][2] for d in DS] for n in NS])
@@ -274,6 +298,7 @@ def phase_panel(ax, grid, sn, fs):
     ax.set_title(a0.TITLE[sn], fontsize=9, fontweight="bold")
 
 
+# RQ1 相図
 def rq1_phase():
     out("\n" + "=" * 100)
     out("rq1_phase: rows n = 4-7, columns new d = 0-7 (game d 1-8), seeds 1-10 in every cell (as f14); cell 'seen/unseen "
@@ -322,6 +347,7 @@ def rq1_phase():
         out("  (rq1_phase_all: cell numbers 7 pt so that 8 columns fit a third of 17 cm; everything else 9 pt)")
 
 
+# RQ1 遅延と正解率の折れ線
 def rq1_delay():
     out("\n" + "=" * 100)
     out("rq1_delay (fig_rq2_delay_nodots_gru1, new d): n = 4-7, new d = 0-2 (game d 1-3), seeds 1-20; "
@@ -338,6 +364,7 @@ def rq1_delay():
                  "rq1_delay", dots=False)
 
 
+# RQ1 全か無か vs 部分報酬
 def rq1_partial_reward():
     out("\n" + "=" * 100)
     out("rq1_partial_reward: both sequential, all-or-nothing vs partial reward (0.5 per right attribute), n = 4-7, "
@@ -379,10 +406,12 @@ def rq1_partial_reward():
         save(fig, "rq1_partial_reward")
 
 
+# 学習 12 通り固定で n を変える条件の結果ファイル
 def n12_src(n, sn, gd):
     return pn("cov_n", f"covmp_n{n}k2N12_{GN[sn]}", gd)
 
 
+# K を変える条件の結果ファイル
 def k_src(K, N, sn, gd):
     if K == 2:
         return n12_src(4, sn, gd) if N == 12 else std(sn, 4, gd, S20)
@@ -391,6 +420,7 @@ def k_src(K, N, sn, gd):
     return pn("c75_k_d2" if gd == 2 else "e3_cov", f"covmp_n4k{K}N{N}_{GN[sn]}", gd)
 
 
+# RQ2 の折れ線（列 = d）
 def rq2_lines(axes, xs, src_of, chance, xl, xlabel, tag, nds=(0, 1, 2)):
     for j, nd in enumerate(nds):
         for k, sn in enumerate(ORDER):
@@ -412,6 +442,7 @@ def rq2_lines(axes, xs, src_of, chance, xl, xlabel, tag, nds=(0, 1, 2)):
             ax.set_xlim(-0.4, len(xs) - 0.6)
 
 
+# RQ2 の図を組み立てる
 def rq2_fig(name, halves):
     comb = len(halves) > 1
     with plt.rc_context(RC):
@@ -435,6 +466,7 @@ def rq2_fig(name, halves):
         save(fig, name)
 
 
+# RQ2 の図（n と K）
 def rq2():
     out("\n" + "=" * 100)
     out("RQ2: columns new d = 0, 1, 2 (game d 1-3), seeds 1-20, mean ± 95% t; dashed = chance 1/n^K. "
@@ -461,6 +493,7 @@ def rq2():
 GEO_S = ("linear", "spec", "orth")
 
 
+# RQ3 幾何の試行ごとの値（保存したモデルから計算し、json にも保存）
 def geometry_runs():
     from tankyu.figs.lib.geometry import RANDOM_COS, geometry
     R, miss = [], []
@@ -479,6 +512,7 @@ def geometry_runs():
     return R, miss, RANDOM_COS
 
 
+# RQ3 幾何の1パネル（角度と大きさ）
 def geo_panel(axc, axn, R, nd, rcos):
     ts = None
     for sn in GEO_S:
@@ -509,6 +543,7 @@ def geo_panel(axc, axn, R, nd, rcos):
     axc.set_ylim(0, 0.8)
 
 
+# RQ3 幾何の図
 def rq3_geometry():
     out("\n" + "=" * 100)
     out("rq3_geometry: succeeded runs (seen >= .9), n = 4, 5 pooled, seeds 1-20, saved models of the c75 runs. Left: "
@@ -541,19 +576,23 @@ def rq3_geometry():
         save(fig, "rq3_geometry_all_d")
 
 
+# 位置プローブの値（未知の組み合わせ）
 def probe_of(r, attr):
     p = r["probe"][-1] if isinstance(r["probe"], list) else r["probe"]
     return float(p[attr]["unseen"])
 
 
+# 交互作用率の値
 def inter_of(r):
     return float(np.mean(r["interaction_share"]))
 
 
+# topsim の値
 def topsim_of(r):
     return float(np.mean(r["topsim"]))
 
 
+# RQ3 位置プローブと交互作用率（行動空間別）
 def rq3_probe_action_space(D0):
     out("\n" + "=" * 100)
     out("rq3_probe_action_space: new d = 0, three conditions, succeeded runs (seen >= .9), n = 4-7 pooled, seeds 1-20; "
@@ -586,6 +625,7 @@ def rq3_probe_action_space(D0):
 JA = {"gru": "GRU", "gru1": "GRU（入力1回）", "linear": "線形", "spec": "非拡大線形", "orth": "直交"}
 
 
+# 平均 ± SD の表示
 def mssd(v):
     v = np.asarray(v, float)
     if len(v) == 0:
@@ -593,11 +633,13 @@ def mssd(v):
     return f"{v.mean():.3f} ± {v.std(ddof=1):.3f}" if len(v) > 1 else f"{v.mean():.3f}（1試行）"
 
 
+# 構造の指標の表の1行
 def struct_row(ok):
     return (f"{mssd([topsim_of(r) for r in ok])} | {mssd([probe_of(r, 'ing') for r in ok])} | "
             f"{mssd([probe_of(r, 'goal') for r in ok])} | {mssd([inter_of(r) for r in ok])}")
 
 
+# 表の数値（tables.md）
 def tables(D0):
     T = ["# 表の数値（網羅率 75%、新しい d の定義、2026-11-28）", "",
          "新しい d = これまでの d − 1。K=2、n=4,5,6,7、学習に使う組み合わせ 12 / 19 / 27 / 37 通り（網羅率 75%、B.3 と同じ選び方、"
@@ -675,6 +717,7 @@ def tables(D0):
     out("  -> tables.md")
 
 
+# 入口（--only で描く図を選ぶ）
 def main():
     global NEW, OUT
     p = argparse.ArgumentParser()

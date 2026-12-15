@@ -29,21 +29,25 @@ S1, S2 = 0.9, 0.5
 lines = []
 
 
+# ログに出力
 def out(s=""):
     print(s)
     lines.append(s)
 
 
+# json を読む（無ければ None）
 def load(p):
     return json.load(open(p)) if os.path.exists(p) else None
 
 
+# 以前の版のグリッド（K = 2）の結果ファイル
 def path(sender, n, d, s, grid=None):
     if grid is None:
         grid = "linctl_prereg" if s >= 11 else ("seq_count" if sender in ("gru", "orth") else "linctl_main")
     return f"{R}/{grid}/seq_{CELL[n]}_{ARCH[sender]}/delay{d}_seed{s}.json"
 
 
+# 以前の版のグリッド（K ≥ 3）の結果ファイル
 def path3(sender, K, d, s):
     if sender == "spec" and K > 2:
         return None
@@ -51,6 +55,7 @@ def path3(sender, K, d, s):
     return f"{R}/{g}/{COND3[K]}_{ARCH[sender]}/delay{d}_seed{s}.json"
 
 
+# json から既知・未知の正解率と成功数だけを読む
 def rd(p):
     r = load(p) if p else None
     if r is None:
@@ -59,14 +64,17 @@ def rd(p):
     return {"unseen": r["unseen"]["both"], "seen": r["seen"]["both"], "succ_total": int(np.sum(ts)) if ts is not None else None}
 
 
+# 以前の版の K = 2 の結果を読む
 def k2(sender, n, d, s):
     return rd(path(sender, n, d, s))
 
 
+# 以前の版の K ≥ 3 の結果を読む
 def kn3(sender, K, d, s):
     return rd(path3(sender, K, d, s))
 
 
+# 平均 ± SD の表示
 def ms(v):
     v = np.asarray(v, float)
     if len(v) == 0:
@@ -74,6 +82,7 @@ def ms(v):
     return f"{v.mean():.3f} ± {v.std(ddof=1):.3f}" if len(v) > 1 else f"{v.mean():.3f}（1試行）"
 
 
+# 試行の集計（未知の平均、成功数）
 def stats(runs):
     runs = [r for r in runs if r is not None]
     if not runs:
@@ -86,6 +95,7 @@ def stats(runs):
                 u_s5=float(u[m5].mean()) if m5.any() else None, u_all=u.tolist(), seen_all=se.tolist())
 
 
+# 集計の表示
 def fmt(st):
     return "  —  " if st is None else f"{st['unseen']:.3f} ({st['s9']}/{st['s5']}/{st['n']})"
 
@@ -95,6 +105,7 @@ METRICS = (("topsim", lambda r: float(np.mean(r["topsim"]))),
            ("interaction_share", lambda r: float(np.mean(r["interaction_share"]))))
 
 
+# 保存したモデルから Sender を作り直す
 def load_sender(pt):
     ck = torch.load(pt, map_location="cpu", weights_only=False)
     a = ck["args"]
@@ -109,10 +120,12 @@ def load_sender(pt):
     return snd
 
 
+# 記号列の長さ
 def steps_of(r):
     return len(next(iter(r["messages"].values())))
 
 
+# 以前の版の論文の図（2 行 × パネル）
 def paper_fig(xs, panels, getter, senders, xlabel, titles, name, dots=True, vline=None):
     with plt.rc_context({"font.size": 9, "axes.titlesize": 9, "axes.labelsize": 9, "xtick.labelsize": 9,
                          "ytick.labelsize": 9, "legend.fontsize": 9, "pdf.fonttype": 42, "ps.fonttype": 42}):
@@ -158,6 +171,7 @@ def paper_fig(xs, panels, getter, senders, xlabel, titles, name, dots=True, vlin
     out(f"  -> {OUT}/{name}.png / .pdf")
 
 
+# 以前の版の論文の図
 def figures():
     out("=" * 100)
     out("PAPER FIGURES: values plotted. cell = mean unseen (successes seen>=0.9 / seen>=0.5 / runs)")
@@ -199,6 +213,7 @@ LVCOL = ListedColormap(["#d9d9d9", "#fde0c5", "#9ecae1", "#3182bd"])
 BSTYLE = {1: "-", 2: (0, (5, 2.5)), 3: (0, (1.2, 1.6))}
 
 
+# 相図のレベル（以前の版、L4 = 未知 ≥ 0.5）
 def level(seen, unseen, n):
     right = int(round(seen * n * (n - 1)))
     if right >= 2:
@@ -206,6 +221,7 @@ def level(seen, unseen, n):
     return 1 if right == 0 else 2
 
 
+# 試行の半数以上が達したレベル
 def maj(lv):
     L = 1
     for X in (2, 3, 4):
@@ -214,6 +230,7 @@ def maj(lv):
     return L
 
 
+# 相図のレベルの境界線（以前の版）
 def draw_boundaries(ax, L):
     for X in (1, 2, 3):
         up = L >= X + 1
@@ -225,6 +242,7 @@ def draw_boundaries(ax, L):
                     ax.plot([j - .5, j + .5], [i + .5, i + .5], color="#d62728", ls=BSTYLE[X], lw=2.0, solid_capstyle="butt")
 
 
+# 以前の版の相図
 def phase():
     out("\n" + "=" * 100)
     out("phase diagram f14_levels_compact: seq_count runs (REINFORCE, entropy .01), seeds 1-10")
@@ -277,6 +295,7 @@ def phase():
     return {f"{sn}_n{n}_d{d}": dict(seen=v[0], unseen=v[1], level=v[2]) for (sn, n, d), v in grid.items()}
 
 
+# 以前の版の表1（d = 1 の比較）
 def table_d1():
     out("\n" + "=" * 100)
     out("T1. RQ1 d = 1 table: K = 2, d = 1, seeds 1-20 pooled (20 runs per cell)")
@@ -298,6 +317,7 @@ def table_d1():
     return res
 
 
+# 以前の版の表2（記号列の構造）
 def table_structure():
     out("\n" + "=" * 100)
     out("T2. RQ1 structure: K = 2, d = 1, n in {3,4,5,7} pooled, seeds 1-20, succeeded runs (seen >= .9) only")
@@ -326,12 +346,14 @@ PR_SENDERS = {"gru": "gru", "orth": "orth_nofb", "linear": "lin_nofb", "spec": "
 B, ALPHA, PR_RNG = 2000, 0.05, 20261105
 
 
+# ブートストラップの区間
 def boot(diffs, rng):
     est = float(np.mean([x.mean() for x in diffs]))
     bs = [np.mean([rng.choice(x, len(x)).mean() for x in diffs]) for _ in range(B)]
     return est, float(np.percentile(bs, 100 * ALPHA / 2)), float(np.percentile(bs, 100 * (1 - ALPHA / 2)))
 
 
+# 以前の版の表（線形 Sender との比較、事前登録の検定）
 def table_linctl():
     out("\n" + "=" * 100)
     out("T5. linear comparison, preregistered replication (linctl_prereg, seeds 11-20), n in {3,4,5,7} equal weight")
@@ -394,6 +416,7 @@ OPT_LRS = {"sgd": ["0.01", "0.03", "0.1", "0.3", "1"], "sgdm": ["0.001", "0.003"
            "rmsprop": ["0.0001", "0.0003", "0.001", "0.003"]}
 
 
+# 以前の版の表（最適化手法）
 def table_opt():
     out("\n" + "=" * 100)
     out("T6a. lr selection (rule frozen 2026-11-04: per optimizer the lr with the highest mean SEEN accuracy over the 48"
@@ -441,6 +464,7 @@ def table_opt():
     return res
 
 
+# 以前の版の補足 A1
 def a1():
     out("\n" + "=" * 100)
     out("A1 (EXPLORATORY: d = 1 chosen after the results). K = 2, d = 1, seeds 1-20; pairs = same (n, seed);")
@@ -458,6 +482,7 @@ def a1():
     return res
 
 
+# 以前の版の補足 A2
 def a2():
     out("\n" + "=" * 100)
     out("A2. K = 2, d = 1-3, seeds 1-20 (20 runs per cell): unseen of the .9-succeeded runs (mean ± SD, runs); all-run mean")
@@ -477,6 +502,7 @@ def a2():
 ENT_GRIDS = [("seq_count", "0.01"), ("e0003_seq", "0.003"), ("e0001_seq", "0.001"), ("e0_seq", "0")]
 
 
+# 以前の版の補足 A3（エントロピー係数）
 def a3():
     out("\n" + "=" * 100)
     out("A3. d >= 4 under lower / other entropy; cell: runs | type A | successes .9 / .5 | unseen of .9-succeeded")
@@ -509,6 +535,7 @@ def a3():
     return res
 
 
+# 以前の版の補足 B（K を変える）
 def b_tables():
     out("\n" + "=" * 100)
     out("B1. fig_rq3_attributes cells, seeds 1-20 (1-10 + 11-20 rq3_s11_20); n = 3, held-out sum = 0")
@@ -545,6 +572,7 @@ def b_tables():
     return res
 
 
+# 以前の版の補足 C1（d ごとの構造）
 def c1():
     out("\n" + "=" * 100)
     out("C1. RQ2 structure per d: K = 2, n in {3,4,5,7} pooled, seeds 1-20, succeeded (seen >= .9) runs only")
@@ -568,6 +596,7 @@ def c1():
     return res
 
 
+# 以前の版の補足 C2（K ごとの構造）
 def c2():
     out("\n" + "=" * 100)
     out("C2. RQ3 structure per K and d: n = 3, held-out sum = 0, seeds 1-20, succeeded (seen >= .9) runs only")
@@ -601,6 +630,7 @@ def c2():
     return res
 
 
+# 以前の版の補足 C3（直交行列 A の固有角）
 def c3():
     out("\n" + "=" * 100)
     out("C3. learned orthogonal A, K = 2, n = 4, 5, d = 1-3, succeeded runs (seq_count seeds 1-10, linctl_prereg 11-20)")
@@ -648,6 +678,7 @@ def c3():
     return res
 
 
+# 以前の版の図表の入口
 def main():
     global R, MODELS, OUT
     p = argparse.ArgumentParser()

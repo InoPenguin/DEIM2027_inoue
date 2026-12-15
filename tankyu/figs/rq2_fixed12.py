@@ -23,6 +23,7 @@ DS = range(8)
 U12 = {n: n * n - 12 for n in NS}
 
 
+# 学習 12 通り固定で n を変える条件の結果ファイル
 def n_src(n, sn, gd):
     if n == 4:
         return F.n12_src(4, sn, gd) if gd <= 3 else V.std20(sn, 4, gd)
@@ -31,6 +32,7 @@ def n_src(n, sn, gd):
     return pn("f12_d4" if gd == 4 else "f12_d58", f"covmp_n{n}k2N12_{GN[sn]}", gd)
 
 
+# 学習 12 通り固定で K を変える条件の結果ファイル
 def k_src(K, sn, gd):
     if K == 2:
         return n_src(4, sn, gd)
@@ -45,6 +47,7 @@ FIX_K = ("attributes K", KS, k_src, [4.0 ** -K for K in KS],
          "attributes K (coverage " + ", ".join(f"{12 / 4 ** K:.0%}" for K in KS) + ")")
 
 
+# 図4 RQ2 学習 12 通り固定
 def rq2_main(out_dir, name="rq2_fixed12_main", halves=(FIX_N, FIX_K), nds=ND4, hfrac=0.50):
     nc = len(nds)
     bot = 0.14 * 0.50 / hfrac
@@ -71,6 +74,7 @@ def rq2_main(out_dir, name="rq2_fixed12_main", halves=(FIX_N, FIX_K), nds=ND4, h
     F.out(f"  -> {name}.png / .pdf")
 
 
+# RQ2 の値の表
 def rq2_table(halves=(FIX_N, FIX_K), nds=ND4):
     L = ["| 半分 | x | Sender | 指標 | " + " | ".join(f"d={d}" for d in nds) + " |", "|---|---|---|---|" + "---|" * len(nds)]
     M = {}
@@ -88,6 +92,7 @@ def rq2_table(halves=(FIX_N, FIX_K), nds=ND4):
     return L, M
 
 
+# n や K を増やしたときの変化の表
 def monotone(M, halves=(FIX_N, FIX_K), nds=ND4):
     L = ["| 半分 | Sender | 指標 | d | x → 次の x | 平均 | 差 | 95% 区間が重なるか |", "|---|---|---|---|---|---|---|---|"]
     cnt = {}
@@ -109,6 +114,7 @@ def monotone(M, halves=(FIX_N, FIX_K), nds=ND4):
     return L, cnt
 
 
+# 相図のレベル（学習 12 通り、L4 = 未知 > 1/n）
 def level12(seen, unseen, n):
     k = int(round(seen * 12))
     if k >= 2:
@@ -116,6 +122,7 @@ def level12(seen, unseen, n):
     return 1 if k == 0 else 2
 
 
+# 相図の各マスの値（12 通りと 75%）
 def phase_grid():
     g12, g75, info = {}, {}, {}
     for sn in ORDER:
@@ -135,6 +142,7 @@ def phase_grid():
 LEGEND12 = (((1, "L1  seen < 1/12"), (2, "L2  seen = 1/12"), (3, "L3  seen > 1/12"), (4, "L4  L3 + unseen > 1/n")))
 
 
+# 相図の 12 通り版
 def phase(out_dir):
     g12, g75, info = phase_grid()
     legend = [Patch(color=LVCOL(X - 1), label=lab) for X, lab in
@@ -184,6 +192,7 @@ def phase(out_dir):
     return L
 
 
+# 入口（--d04 で d = 0–4 版）
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out", default="Graph/build/allornothing/fixed12")

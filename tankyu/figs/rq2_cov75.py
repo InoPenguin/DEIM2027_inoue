@@ -23,6 +23,7 @@ FIX_K = ("attributes K", KS, lambda K, sn, gd: F.k_src(K, 12, sn, gd), [4.0 ** -
          "attributes K (coverage " + ", ".join(f"{12 / 4 ** K:.0%}" for K in KS) + ")")
 
 
+# RQ2 の図（左右 2 つの半分）
 def fig2(name, halves, hfrac, out_dir):
     H = 17 * CM * hfrac
     bot = 0.14 * 0.50 / hfrac
@@ -50,6 +51,7 @@ def fig2(name, halves, hfrac, out_dir):
     F.out(f"  -> {name}.png / .pdf")
 
 
+# RQ2 の値の表
 def table(name, halves):
     L = [f"## {name}", "", "| 半分 | x | Sender | 指標 | d=0 | d=1 | d=2 |", "|---|---|---|---|---|---|---|"]
     for title, xs, src, _, _ in halves:
@@ -66,6 +68,7 @@ def table(name, halves):
     return L + [""]
 
 
+# 値が tables.md と一致するか確かめる
 def check_tables():
     V2.T.clear()
     V2.numbers_rq2()
@@ -78,6 +81,7 @@ def check_tables():
     return len(miss) == 0
 
 
+# 入口
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out", default="Graph/build/allornothing/rq2_75")

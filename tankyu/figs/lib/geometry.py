@@ -6,6 +6,7 @@ import torch
 RANDOM_COS = math.gamma(32) / (math.sqrt(math.pi) * math.gamma(32.5))
 
 
+# RQ3 幾何：属性の違いを表すベクトルの角度と大きさ（ステップごと）
 def geometry(snd, n, steps):
     with torch.no_grad():
         W = snd.embed.weight.numpy().astype(np.float64)

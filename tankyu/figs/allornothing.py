@@ -27,6 +27,7 @@ PAPER7 = ("rq1_phase_2", "rq1_action_space_delay_by_sender", "rq1_remedies", "rq
 PDF_DIR = None
 
 
+# 図を PNG で保存（論文の図は PDF も）
 def save(fig, name):
     fig.savefig(f"{F.OUT}/{name}.png", dpi=300, bbox_inches="tight", pad_inches=0.02)
     if PDF_DIR and name in PAPER7:
@@ -38,12 +39,14 @@ def save(fig, name):
 F.save = save
 
 
+# 両者逐次の結果ファイル（ゲームの d = 5–8 は d58 と d58b を合わせる）
 def std20(sn, n, gd):
     if gd <= 4:
         return std(sn, n, gd, S20)
     return {**pn("c75_seq_d58", c75(n, sn), gd, S10), **pn("c75_seq_d58b", c75(n, sn), gd, S1120)}
 
 
+# RQ1 行動空間 × 遅延（GRU Sender、タイトル付き）
 def rq1_action_space_delay():
     save0 = F.save
 
@@ -57,6 +60,7 @@ def rq1_action_space_delay():
         F.save = save0
 
 
+# RQ1 行動空間 × 遅延（Sender ごと）
 def rq1_action_space_delay_by_sender():
     out("\n" + "=" * 100)
     out("rq1_action_space_delay_by_sender: columns = five Senders, n = 4-7 pooled (80 runs per point), x = new d 0-3, "
@@ -87,6 +91,7 @@ def rq1_action_space_delay_by_sender():
         save(fig, "rq1_action_space_delay_by_sender")
 
 
+# RQ1 相図（全マス同じ試行数）
 def rq1_phase():
     out("\n" + "=" * 100)
     out("rq1_phase: rows n = 4-7, columns new d = 0-7 (game d 1-8), 20 runs in every cell (seeds 1-20); cell "
@@ -148,6 +153,7 @@ def rq1_phase():
     return grid
 
 
+# RQ1 対策（Receiver reset と部分報酬）
 def remedies(name, ns):
     out("\n" + "=" * 100)
     out(f"{name}: left Receiver reset (both sequential, new d 0, n = 4-7 pooled, 80 runs per bar); right partial reward "
@@ -220,10 +226,12 @@ METS = (("Ingredient\nprobe (unseen)", lambda r: probe_of(r, "ing")),
         ("Interaction\nshare", inter_of))
 
 
+# 成功試行（既知 ≥ 0.9）だけを集める（d = 0）
 def succeeded(e, sn):
     return [r for r in pooled(lambda n: cond(e, sn, n, 1)).values() if r["seen"]["both"] >= .9]
 
 
+# 位置プローブの棒1本（成功試行が少ないときはハッチング）
 def probe_bar(ax, x, wid, v, kw, color):
     m, h = ci(v)
     few = len(v) < FEW
@@ -236,6 +244,7 @@ def probe_bar(ax, x, wid, v, kw, color):
     return m, h
 
 
+# RQ3 位置プローブと交互作用率（行動空間別）
 def rq3_probe_action_space():
     out("\n" + "=" * 100)
     out("rq3_probe_action_space: new d = 0, succeeded runs (seen >= .9), n = 4-7 pooled, seeds 1-20; mean ± 95% t "
@@ -266,6 +275,7 @@ def rq3_probe_action_space():
 CSH = {2: 0.35, 3: 0.65, 4: 1.0}
 
 
+# RQ3 位置プローブの1段組版
 def rq3_probe_compact():
     out("\n" + "=" * 100)
     out("rq3_probe_compact (8 cm): x = Senders, bars = three conditions (light = Sender tuple, middle = Receiver tuple, "
@@ -312,6 +322,7 @@ def rq3_probe_compact():
     T.append("")
 
 
+# 図6 RQ3 幾何（base.py の値から描く）
 def rq3_geometry():
     from tankyu.figs.lib.geometry import RANDOM_COS
     out("\n" + "=" * 100)
@@ -361,11 +372,13 @@ def rq3_geometry():
     T.append("")
 
 
+# 平均 ± 95% 区間の表示
 def mci(rs, key):
     m, h = ci(vals(rs, key))
     return f"{m:.3f} ± {h:.3f}"
 
 
+# 表：行動空間 × 遅延の各点
 def numbers_action_space():
     T[len(T):] = ["## RQ1：行動空間の3条件 × 新しい d=0〜3（rq1_action_space_delay_by_sender の各点）", "",
                   "n=4–7 をまとめて、シード 1–20（各点80試行）。平均 ± 95% 信頼区間の半幅（t 分布）。"
@@ -380,6 +393,7 @@ def numbers_action_space():
     T.append("")
 
 
+# 表：RQ2 の各点
 def numbers_rq2():
     T[len(T):] = ["## RQ2（rq2_n_combined、rq2_k_combined の各点）", "",
                   "両者逐次、シード 1–20（各点20試行）。平均 ± 95% 信頼区間の半幅。偶然の水準は 1/n^K。", ""]
@@ -403,6 +417,7 @@ def numbers_rq2():
         T.append("")
 
 
+# 入口（--only で描く図を選ぶ）
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out", default="Graph/build/allornothing")
