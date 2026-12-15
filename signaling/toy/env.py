@@ -63,10 +63,49 @@ def onehot_tasks(tasks, n):
     return torch.cat([F.one_hot(t[:, j], n) for j in range(t.shape[1])], 1).float(), t
 
 
-# 1バッチ分ゲームを行う
+# Receiver の番：記号を1つずつ見て毎ステップ行動する。属性 j はステップ ends[j] で決め、それまでは待つ（行動 0）
+def receive(receiver, symbols, n, ends, greedy=False):
+    B, K, vocab, T = symbols.shape[0], len(ends), receiver.vocab, ends[-1]
+    starts = [1] + [e + 1 for e in ends[:-1]]
+    h = torch.zeros(B, receiver.hidden)
+    held = [F.one_hot(torch.full((B,), n), n + 2).float() for _ in range(K - 1)]
+    last = F.one_hot(torch.full((B,), n), n + 1).float()
+    logp, ent = torch.zeros(B), torch.zeros(B)
+    out = []
+    walk_ok, val, j = torch.ones(B, dtype=torch.bool), torch.zeros(B, dtype=torch.long), 0
+    for t in range(T + 1):
+        sym = F.one_hot(symbols[:, t - 1] if t > 0 else torch.full((B,), vocab), vocab + 1).float()
+        h = receiver.update(h, torch.cat([sym] + held + [last], 1))
+        if t == 0:
+            continue
+        while t > ends[j]:
+            j += 1
+        a, lp, en = receiver.act(h, j, greedy)
+        logp, ent = logp + lp, ent + en
+        last = F.one_hot(a, n + 1).float()
+        if t == starts[j]:
+            walk_ok, val = torch.ones(B, dtype=torch.bool), torch.zeros(B, dtype=torch.long)
+        if t < ends[j]:
+            walk_ok = walk_ok & (a == 0)
+        else:
+            val = a
+        if t == ends[j]:
+            v = torch.where(walk_ok & (val < n), val, torch.full_like(val, -1))
+            out.append(v)
+            if j < K - 1:
+                held[j] = F.one_hot(torch.where(v >= 0, v, torch.full_like(v, n + 1)), n + 2).float()
+    return torch.stack(out, 1), logp, ent
+
+
+# 1バッチ分ゲームを行う：Sender が課題を見て記号列を出し、Receiver がそれを見て行動し、属性ごとの正誤を返す
 def play(sender, receiver, tasks, n, ends, greedy=False):
     x, t = onehot_tasks(tasks, n)
     syms, s_logp, s_ent = sender(x, ends[-1], greedy=greedy)
     with torch.nn.utils.parametrize.cached():
-        vals, r_logp, r_ent = receiver(syms, ends, greedy=greedy)
+        vals, r_logp, r_ent = receive(receiver, syms, n, ends, greedy)
     return dict(ok=vals == t, s_logp=s_logp, s_ent=s_ent, r_logp=r_logp, r_ent=r_ent)
+
+
+# 報酬（全か無か：すべての属性が正しいとき 1、部分報酬：正しい属性の割合）
+def reward(ok, kind="all"):
+    return ok.all(1).float() if kind == "all" else ok.float().mean(1)

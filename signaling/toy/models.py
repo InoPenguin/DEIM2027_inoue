@@ -105,7 +105,7 @@ def make_sender(kind, n_in, vocab, hidden):
     return LinearSender(n_in, vocab, hidden, kind)
 
 
-# 毎ステップ行動する Receiver（両者逐次）
+# Receiver（GRU に観測を入れ、属性 j の出力層で行動を選ぶ）
 class Receiver(nn.Module):
 
     def __init__(self, n, K, vocab, hidden):
@@ -114,41 +114,13 @@ class Receiver(nn.Module):
         self.cell = nn.GRUCell(vocab + 1 + (K - 1) * (n + 2) + n + 1, hidden)
         self.heads = nn.ModuleList([nn.Linear(hidden, n) for _ in range(K)])
 
-    def forward(self, symbols, ends, greedy=False):
-        B, n, T = symbols.shape[0], self.n, ends[-1]
-        starts = [1] + [e + 1 for e in ends[:-1]]
-        h = torch.zeros(B, self.hidden)
-        held = [F.one_hot(torch.full((B,), n), n + 2).float() for _ in range(self.K - 1)]
-        last = F.one_hot(torch.full((B,), n), n + 1).float()
-        logp, ent = torch.zeros(B), torch.zeros(B)
-        out = []
-        walk_ok, val, j = torch.ones(B, dtype=torch.bool), torch.zeros(B, dtype=torch.long), 0
-        for t in range(T + 1):
-            h = self.cell(torch.cat([self.observe(symbols, t)] + held + [last], 1), h)
-            if t == 0:
-                continue
-            while t > ends[j]:
-                j += 1
-            dist = torch.distributions.Categorical(logits=self.heads[j](h))
-            a = dist.probs.argmax(1) if greedy else dist.sample()
-            logp, ent = logp + dist.log_prob(a), ent + dist.entropy()
-            last = F.one_hot(a, n + 1).float()
-            if t == starts[j]:
-                walk_ok, val = torch.ones(B, dtype=torch.bool), torch.zeros(B, dtype=torch.long)
-            if t < ends[j]:
-                walk_ok = walk_ok & (a == 0)
-            else:
-                val = a
-            if t == ends[j]:
-                v = torch.where(walk_ok & (val < n), val, torch.full_like(val, -1))
-                out.append(v)
-                if j < self.K - 1:
-                    held[j] = F.one_hot(torch.where(v >= 0, v, torch.full_like(v, n + 1)), n + 2).float()
-        return torch.stack(out, 1), logp, ent
+    def update(self, h, obs):
+        return self.cell(obs, h)
 
-    def observe(self, symbols, t):
-        B = symbols.shape[0]
-        return F.one_hot(symbols[:, t - 1] if t > 0 else torch.full((B,), self.vocab), self.vocab + 1).float()
+    def act(self, h, j, greedy=False):
+        dist = torch.distributions.Categorical(logits=self.heads[j](h))
+        a = dist.probs.argmax(1) if greedy else dist.sample()
+        return a, dist.log_prob(a), dist.entropy()
 
 
 # パラメータを初期化し直す（Receiver reset）

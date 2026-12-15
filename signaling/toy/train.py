@@ -6,7 +6,7 @@ import time
 import numpy as np
 import torch
 
-from signaling.toy.env import fixed_n_split, play
+from signaling.toy.env import fixed_n_split, play, reward
 from signaling.toy.evaluation import evaluate, interaction_share, positional_probe, topsim
 from signaling.toy.models import SENDERS, Receiver, make_sender, reinit
 
@@ -57,10 +57,8 @@ def main(argv=None):
     for step in range(1, args.updates + 1):
         tasks = [train[k] for k in rng.integers(len(train), size=args.batch)]
         o = play(sender, receiver, tasks, n, ends)
-        R = o["ok"].all(1).float()
-        train_successes.append(int(R.sum()))
-        if args.reward == "partial":
-            R = o["ok"].float().mean(1)
+        train_successes.append(int(reward(o["ok"]).sum()))
+        R = reward(o["ok"], args.reward)
         adv = R - R.mean()
         losses = {id(sender): -(adv * o["s_logp"]).mean() - args.entropy * o["s_ent"].mean(),
                   id(receiver): -(adv * o["r_logp"]).mean() - args.entropy * o["r_ent"].mean()}

@@ -1,6 +1,6 @@
 # DEIM2027
 
-- `signaling/toy/`：遅延シグナリングゲームの学習（`train.py` が1試行、`grids.py` が論文の実験条件の一覧と並列実行）
+- `signaling/toy/`：遅延シグナリングゲーム（`env.py` がゲームの流れと報酬、`models.py` が Sender と Receiver、`evaluation.py` が評価、`train.py` が1試行の学習、`grids.py` が論文の実験条件の一覧と並列実行）
 - `signaling/figs/`：学習結果の json から論文の図を描く
 - `scripts/`：Miyabi（PBS）用のジョブ
 
