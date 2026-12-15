@@ -22,17 +22,12 @@ tankyu/toy/                 学習
   train.py                  1 条件 × 1 シードの学習（入口）
   grids.py                  条件名とグリッドの定義、まだ結果のない試行だけを 64 並列で実行
 tankyu/figs/                図表（論文の図ごと）
-  base.py                   土台：ほかの図が import する共通部品（グリッドの場所・色・大きさ・信頼区間）、図6 の元データ
-  allornothing.py           全か無か版の RQ1（相図、対策）・RQ3（図6 幾何）と表（tables.md）
+  base.py                   土台：ほかの図が import する共通部品（結果の読み込み・グリッドの場所・色・相図・信頼区間・RQ3 の幾何）、図6 の元データ、表（tables.md）
+  allornothing.py           全か無か版の図6（RQ3 幾何）と RQ2 の表
   phase.py                  図2 RQ1 相図（L4 = 未知の正解率 > 1/n）
   remedies.py               図3 RQ1 対策（Receiver reset と部分報酬）
-  rq2_fixed12.py            図4 RQ2 学習 12 通り固定、付録の相図 12 通り版
-  rq2_cov75.py              付録 RQ2 網羅率 75% 版
+  rq2_fixed12.py            図4 RQ2 学習 12 通り固定、付録の RQ2 網羅率 75% 版と相図 12 通り版
   partial.py                部分報酬版の図すべてと、全か無か版の図5（位置プローブ）
-  lib/                      上の図のコードが import する部品
-    analysis.py             読み込み・相図のレベル・色
-    d0.py、gru1.py          相図の境界線・タイトル、入力1回の GRU の扱い
-    geometry.py             RQ3 の幾何の計算
 docs/EXPERIMENTS.md         実験（グリッド）の一覧と、論文の図との対応
 docs/CODE_GUIDE.md          コードの説明
 ```
@@ -71,26 +66,26 @@ qsub -v PART=base scripts/figures.sh          # 1段ずつ（30 分の debug-g �
 |---|---|---|
 | `base` | `figs/base.py` | `Graph/build/base/`（図6 の元データ `rq3_geometry_runs.json` など） |
 | `allornothing1` | `figs/allornothing.py`、`phase.py`、`remedies.py` | `Graph/build/allornothing/`（`phase/`、`remedies/`、`tables.md`） |
-| `allornothing2` | `figs/rq2_fixed12.py`（`--d04` も）、`partial.py --only probe_all` | `Graph/build/allornothing/`（`fixed12/`、図5） |
+| `allornothing2` | `figs/rq2_fixed12.py`、`partial.py --only probe_all` | `Graph/build/allornothing/`（`fixed12/`、図5） |
 | `partial1` | `figs/partial.py` | `Graph/build/partial/`（`values.md`） |
 | `partial2` | `figs/partial.py --only phase12,reset_diff` | 同上 |
 | `collect` | `collect.sh` | 下の 2 つのフォルダ |
 
-最後に次の2つのフォルダができます。それぞれに `index.md`（図の一覧と元のファイル）があります。
+最後に次の2つのフォルダができます。どの図をどの名前で集めるかは `scripts/collect.sh` にあります。
 
 | フォルダ | 中身 |
 |---|---|
 | `Graph/paper_allornothing/` | 全か無か版：`main/`（本文の図2〜6）、`appendix/`（付録） |
 | `Graph/paper_partial/` | 部分報酬版：同じ構成、数値は `values.md` |
 
-図は横幅 17 cm（2段組）または 8 cm（1段）、文字 9 pt です。PNG は 300 dpi、PDF はフォントを埋め込んであります。
+図は横幅 17 cm（2段組）または 8 cm（1段）、文字 9 pt です。PNG（300 dpi）だけを出します。
 
 このリポジトリだけで図を一から作り直して、論文の図と比べる確認はまだしていません。
 
 ## 用語
 
 - **d**：論文の遅延。コードの `--delay`（ゲームの d）から 1 を引いた値です。論文の d = 0 はゲームの d = 1 で、記号と行動を 1 ステップずつ交わし、余分な待ちがありません。グリッド名の `d13`、`d58` などはゲームの d です。
-- **網羅率 75%**：K = 2、n = 4, 5, 6, 7 で、学習に使う組み合わせを 12 / 19 / 27 / 37 通りにします（`--holdout fixed_n_mp`。各属性の値の対が少なくとも1つずつ入るように選び、分け方はシードだけで決まる）。
+- **網羅率 75%**：K = 2、n = 4, 5, 6, 7 で、学習に使う組み合わせを 12 / 19 / 27 / 37 通りにします（各属性の値の対が少なくとも1つずつ入るように選び、分け方はシードだけで決まる）。
 - **学習 12 通り固定**：n や K を変えても、学習に使う組み合わせを 12 通りに固定します（網羅率は n、K とともに下がる）。
 - **Sender**：GRU（`gru`）、入力1回の GRU（`gru1`）、線形（`lin_nofb`）、非拡大線形（`spec_nofb`）、直交（`orth_nofb`）の5種です。
 

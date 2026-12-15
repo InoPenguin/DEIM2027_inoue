@@ -22,7 +22,7 @@
 | 〃 d = 3 | `f12_d4` | `cov_n`（n = 5–7）と `cov_k` の条件 = 25 | 4 | 1–50 | 1,250 | 図4 |
 | 〃 d = 4–7（相図） | `f12_d58` | `cov_n` の n = 5–7 = 15 | 5–8 | 1–50 | 3,000 | 付録 相図 12 通り版 |
 | 〃 K の d = 4 | `f12_d5k` | `cov_k` の条件 = 10 | 5 | 1–50 | 500 | 図4（d = 0–4） |
-| RQ2 網羅率 75%（K） | `c75_k_d2`、`e3_cov` | n = 4、K = 3（48 通り）、4（192 通り）× 5 Sender | 2 / 1, 3 | 1–20 | 200 / 400 | 付録 RQ2 網羅率 75% 版、check の旧版 |
+| RQ2 網羅率 75%（K） | `c75_k_d2`、`e3_cov` | n = 4、K = 3（48 通り）、4（192 通り）× 5 Sender | 2 / 1, 3 | 1–20 | 200 / 400 | 付録 RQ2 網羅率 75% 版 |
 | 最適化手法 | `c75_opt_{adamw,rmsprop,sgdm,sgd}` | n = 4–7 × 4 Sender（SGD は入力1回の GRU も） | 1 | 1–10 | 160 / 160 / 160 / 200 | 表（Adam は `c75_seq_d13`） |
 
 ## 部分報酬（`--reward partial`）
@@ -46,12 +46,12 @@
 |---|---|---|
 | 図2 RQ1 相図（GRU・線形・直交） | `phase.py` → `rq1_phase_3_1n` | `partial.py` → `rq1_phase_3_1n_part` |
 | 図3 RQ1 対策 | `remedies.py` → `rq1_remedies_v2` | `partial.py` → `rq1_reward_reset_part` |
-| 図4 RQ2 学習 12 通り固定（n と K、d = 0–4） | `rq2_fixed12.py --d04` → `rq2_fixed12_main_d04` | `partial.py` → `rq2_fixed12_main_part` |
+| 図4 RQ2 学習 12 通り固定（n と K、d = 0–4） | `rq2_fixed12.py` → `rq2_fixed12_main_d04` | `partial.py` → `rq2_fixed12_main_part` |
 | 図5 RQ3 位置プローブと交互作用率（d = 0） | `partial.py --only probe_all` → `rq3_probe_seq` | `partial.py` → `rq3_probe_seq_part` |
 | 図6 RQ3 属性の違いを表すベクトル | `base.py`（値）→ `allornothing.py` → `rq3_geometry` | `partial.py` → `rq3_geometry_part` |
 | 付録 | `rq2_fixed12.py`、`phase.py`、`allornothing.py` | `partial.py` |
 
-図1（ゲームの時刻の流れ）は実験の結果ではないので、ここにはありません。全体の一覧は、`scripts/collect.sh` の `ALLORNOTHING` と `PARTIAL` にあります。
+図1（ゲームの時刻の流れ）は実験の結果ではないので、ここにはありません。全体の一覧は `scripts/collect.sh` にあります。
 
 ## 注意
 

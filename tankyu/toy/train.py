@@ -6,7 +6,7 @@ import time
 import numpy as np
 import torch
 
-from tankyu.toy.env import fixed_n_split, no_pair_attrs, play
+from tankyu.toy.env import fixed_n_split, play
 from tankyu.toy.evaluation import evaluate, interaction_share, positional_probe, topsim
 from tankyu.toy.models import SENDERS, Receiver, make_sender, reinit
 
@@ -25,7 +25,6 @@ def main(argv=None):
     p.add_argument("--n_attr", type=int, default=2, help="number of attributes K")
     p.add_argument("--n", type=int, default=5, help="values per attribute (= symbols and Receiver actions per step)")
     p.add_argument("--delay", type=int, default=1, help="game d >= 1: attribute j is decided at step j * d")
-    p.add_argument("--holdout", choices=["fixed_n_mp"], default="fixed_n_mp")
     p.add_argument("--n_train", type=int, default=12, help="number of training tasks")
     p.add_argument("--sender", choices=SENDERS, default="gru")
     p.add_argument("--updates", type=int, default=10000)
@@ -47,17 +46,13 @@ def main(argv=None):
     ends = [(j + 1) * args.delay for j in range(K)]
 
     torch.manual_seed(args.seed)
-    np.random.seed(args.seed)
     rng = np.random.default_rng(args.seed)
-    split_info = {}
-    train, test = fixed_n_split(n, K, args.n_train, np.random.default_rng([args.seed, n, K, args.n_train, 20261117]),
-                                info=split_info)
+    train, test = fixed_n_split(n, K, args.n_train, np.random.default_rng([args.seed, n, K, args.n_train, 20261117]))
     sender = make_sender(args.sender, K * n, n, args.hidden)
     receiver = Receiver(n, K, n, args.hidden)
     L = ends[-1]
     opt = {id(m): OPTIMIZERS[args.optimizer](m.parameters(), args.lr) for m in (sender, receiver)}
     curve, train_successes = [], []
-    resets = 0
     t0 = time.time()
     for step in range(1, args.updates + 1):
         tasks = [train[k] for k in rng.integers(len(train), size=args.batch)]
@@ -77,21 +72,17 @@ def main(argv=None):
                 and step <= args.updates - args.receiver_reset_every:
             reinit(receiver)
             opt[id(receiver)] = OPTIMIZERS[args.optimizer](receiver.parameters(), args.lr)
-            resets += 1
         if step % args.eval_every == 0 or step == args.updates:
             curve.append({"update": step, "seen": evaluate(sender, receiver, train, n, ends, samples=20)["both"],
                           "unseen": evaluate(sender, receiver, test, n, ends, samples=20)["both"] if test else None})
 
-    ts, messages = topsim(sender, n, K, L)
-    result = {"args": vars(args), "holdout": args.holdout, "ends": ends, "train_tasks": train, "test_tasks": test,
+    ts = topsim(sender, n, K, L)
+    result = {"args": vars(args), "train_tasks": train, "test_tasks": test,
               "seen": evaluate(sender, receiver, train, n, ends), "unseen": evaluate(sender, receiver, test, n, ends),
-              "topsim": ts, "messages": messages,
+              "topsim": ts,
               "probe": positional_probe(sender, train, test, n, K, L, n),
               "interaction_share": interaction_share(sender, train, n, L),
-              "curve": curve, "train_successes": train_successes, "receiver_resets": resets, "seconds": time.time() - t0,
-              "split_info": split_info, "coverage": len(train) / n ** K,
-              "value_counts": [np.bincount([t[j] for t in train], minlength=n).tolist() for j in range(K)],
-              "functional_attrs": no_pair_attrs(train)}
+              "curve": curve, "train_successes": train_successes, "seconds": time.time() - t0}
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     if args.save_models:
         torch.save({"sender": sender.state_dict(), "receiver": receiver.state_dict(), "args": vars(args)},

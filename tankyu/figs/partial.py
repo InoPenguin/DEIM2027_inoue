@@ -13,12 +13,11 @@ import tankyu.figs.rq2_fixed12 as X
 import tankyu.figs.remedies as PR
 import tankyu.figs.base as F
 import tankyu.figs.allornothing as V
-from tankyu.figs.lib.analysis import BSTYLE, LVCOL, load, load_sender, maj
-from tankyu.figs.base import CM, COLOR, GN, LABEL, LS, MARKER, NS, ORDER, RC, S10, S20, c75, ci, pn, runs, vals
+from tankyu.figs.base import BSTYLE, LVCOL, load, load_sender, maj
+from tankyu.figs.base import CM, COLOR, GN, LABEL, LS, MARKER, NS, ORDER, RC, S10, S50, c75, ci, pn, runs, vals
 from tankyu.figs.phase import NR, level_1n
 
 JA = V.JA
-S1120 = range(11, 51)
 DS = tuple(range(8))
 ND4 = (0, 1, 2, 3)
 OUT = None
@@ -28,8 +27,8 @@ MD = []
 # 部分報酬・両者逐次の結果ファイル
 def part(sn, n, gd):
     if gd <= 4:
-        return pn("c75_part_d14", c75(n, sn), gd, S20)
-    return {**pn("c75_part_d58", c75(n, sn), gd, S10), **pn("c75_part_d58b", c75(n, sn), gd, S1120)}
+        return pn("c75_part_d14", c75(n, sn), gd, S50)
+    return {**pn("c75_part_d58", c75(n, sn), gd, S10), **pn("c75_part_d58b", c75(n, sn), gd, V.S11_50)}
 
 
 # 全か無か・両者逐次の結果ファイル
@@ -39,7 +38,7 @@ def allr(sn, n, gd):
 
 # 部分報酬・Receiver reset の結果ファイル
 def part_rr(sn, n, gd):
-    return pn("c75_part_rr_seq", "rr_" + c75(n, sn), gd, S20)
+    return pn("c75_part_rr_seq", "rr_" + c75(n, sn), gd, S50)
 
 
 # n = 4–7 をまとめて読む
@@ -47,12 +46,11 @@ def pooled(src, sn, nd):
     return {(n, s): r for n in NS for s, r in runs(src(sn, n, nd + 1)).items()}
 
 
-# 図を PNG と PDF で保存
+# 図を PNG で保存
 def save(fig, name):
     fig.savefig(f"{OUT}/{name}.png", dpi=300, bbox_inches="tight", pad_inches=0.02)
-    fig.savefig(f"{OUT}/{name}.pdf", bbox_inches="tight", pad_inches=0.02)
     plt.close(fig)
-    print(f"  -> {name}.png / .pdf", flush=True)
+    print(f"  -> {name}.png", flush=True)
 
 
 # 表の1マス（平均 ± 区間（試行数））
@@ -72,7 +70,7 @@ def phase():
                 grid[(sn, n, nd)] = (float(np.mean(se)), float(np.mean(un)), maj(lv))
                 cnt[(sn, n, nd)] = (len(rs), sum(x == 4 for x in lv))
     labels = ((1, "L1  seen < 1/C"), (2, "L2  seen = 1/C"), (3, "L3  seen > 1/C"), (4, "L4  L3 + unseen > 1/n"))
-    draw_phase(grid, labels, "rq1_phase_3_1n_part", "rq1_phase_all_1n_part")
+    F.draw_phase(grid, labels, OUT, "rq1_phase_3_1n_part", "rq1_phase_all_1n_part")
     MD.extend(["## 1. 相図（部分報酬、L4 = k ≥ 2 かつ 未知 > 1/n）", "",
                "セル：段階（既知 / 未知の平均、L4 の試行数 / 試行数）。k = round(既知 × C)、C = 12 / 19 / 27 / 37。"
                f"{NR} 試行の累積多数決。", ""])
@@ -115,7 +113,7 @@ def phase_cells(src, level):
 def phase12():
     g12, c12 = phase_cells(n_src, X.level12)
     g75, _ = phase_cells(lambda n, sn, gd: part(sn, n, gd), level_1n)
-    draw_phase(g12, X.LEGEND12, "rq1_phase_3_fixed12_part", "rq1_phase_all_fixed12_part")
+    F.draw_phase(g12, X.LEGEND12, OUT, "rq1_phase_3_fixed12_part", "rq1_phase_all_fixed12_part")
     MD.extend(["## 1b. 相図（部分報酬、学習 12 通り固定、C = 12）", "",
                "セル：段階（既知 / 未知の平均、L4 の試行数 / 試行数）。k = round(既知 × 12)、L4 は k ≥ 2 かつ 未知 > 1/n、"
                f"{NR} 試行の累積多数決。部分報酬・網羅率 75% 版（rq1_phase_all_1n_part）から段階が変わったセルは"
@@ -126,37 +124,10 @@ def phase12():
                + "、".join(f"{JA[s]} n={n} d={d} L{a}→L{b}" for (s, n, d), a, b in ch) + "）", ""])
 
 
-# 相図を描く（3 パネル版と 5 Sender 版）
-def draw_phase(grid, labels, name3, nameall):
-    legend = [Patch(color=LVCOL(x - 1), label=lab) for x, lab in labels]
-    legend += [Line2D([], [], color="#d62728", ls=BSTYLE[x], lw=2.0, label=lab) for x, lab in
-               ((1, "L1 | L2"), (2, "L2 | L3"), (3, "L3 | L4"))]
-    with plt.rc_context(RC):
-        w = 17 * CM
-        fig, axes = plt.subplots(1, 3, figsize=(w, w * 0.40), sharey=True)
-        for ax, sn in zip(axes, ("gru", "linear", "orth")):
-            F.phase_panel(ax, grid, sn, 7)
-        axes[0].set_ylabel("recipe types n")
-        fig.tight_layout(rect=(0, 0.17, 1, 1), w_pad=0.6)
-        fig.legend(handles=legend, loc="lower center", ncol=4, frameon=False, handlelength=1.8, columnspacing=1.0,
-                   bbox_to_anchor=(.5, 0.0))
-        save(fig, name3)
-        fig, axes = plt.subplots(2, 3, figsize=(w, w * 0.80))
-        for k, sn in enumerate(ORDER):
-            F.phase_panel(axes.flat[k], grid, sn, 7)
-            if k % 3 == 0:
-                axes.flat[k].set_ylabel("recipe types n")
-        axes.flat[-1].axis("off")
-        fig.tight_layout()
-        axes.flat[-1].legend(handles=legend, loc="center", ncol=1, frameon=False, handlelength=1.8)
-        save(fig, nameall)
-
-
 # 図3 全か無か vs 部分報酬、Receiver reset の有無
 def reward_reset():
     T = ["## 2. Receiver reset（部分報酬、rq1_reward_reset_part）", "",
-         "n=4〜7 をまとめた平均 ± 95% 信頼区間の半幅（t 分布）（試行数）。図は部分報酬での reset の有無のみ"
-         "（12/04 の指示）。全か無か vs 部分報酬は表だけ残す。", "",
+         "n=4〜7 をまとめた平均 ± 95% 信頼区間の半幅（t 分布）（試行数）。図の右は部分報酬での reset の有無。", "",
          "### 参考：全か無か vs 部分報酬（図なし）", "",
          "| Sender | 報酬 | 指標 | " + " | ".join(f"d={d}" for d in DS) + " |", "|---|---|---|" + "---|" * 8]
     short = []
@@ -305,7 +276,7 @@ def succeeded(sn, nd=0, src=None):
 # 図5 位置プローブと交互作用率
 def probe(src=None, name="rq3_probe_seq_part", rw="部分報酬"):
     T = [f"## 4. 位置プローブと交互作用率（{name}）", "",
-         f"両者逐次、{rw}、新しい d=0、n=4〜7 をまとめて、成功試行（既知 ≥ 0.9）。平均 ± 95% 信頼区間の半幅。"
+         f"両者逐次、{rw}、d=0、n=4〜7 をまとめて、成功試行（既知 ≥ 0.9）。平均 ± 95% 信頼区間の半幅。"
          f"成功試行が {V.FEW} 未満の棒はハッチング。", "",
          "| Sender | 成功 / 試行 | 素材の位置プローブ（未知） | ゴールの位置プローブ（未知） | 交互作用率 |", "|---|---|---|---|---|"]
     with plt.rc_context(RC):
@@ -342,7 +313,6 @@ def probe(src=None, name="rq3_probe_seq_part", rw="部分報酬"):
 
 # RQ3 幾何の試行ごとの値（部分報酬のモデルから計算）
 def geometry_runs():
-    from tankyu.figs.lib.geometry import RANDOM_COS, geometry
     R, miss = [], []
     for sn in F.GEO_S:
         for n in (4, 5):
@@ -354,9 +324,9 @@ def geometry_runs():
                     if not os.path.exists(p[:-5] + ".pt"):
                         miss.append(p)
                         continue
-                    g = geometry(load_sender(p[:-5] + ".pt"), n, 2 * (nd + 1))
+                    g = F.geometry(load_sender(p[:-5] + ".pt"), n, 2 * (nd + 1))
                     R.append(dict(sender=sn, n=n, nd=nd, seed=s, unseen=r["unseen"]["both"], **g))
-    return R, miss, RANDOM_COS
+    return R, miss, F.RANDOM_COS
 
 
 # 図6 RQ3 幾何（部分報酬）
@@ -431,9 +401,8 @@ def paired():
 
 PARTS = {"phase": phase, "reset": reward_reset, "rq2": rq2, "probe": probe, "geometry": geometry, "paired": paired,
          "phase12": phase12, "reset_diff": reset_diff,
-         "probe_all": lambda: probe(allr, "rq3_probe_seq", "全か無か"),
-         "rq2_d02": lambda: rq2((0, 1, 2), "_d02")}
-DEFAULT = [k for k in PARTS if k not in ("phase12", "rq2_d02", "reset_diff", "probe_all")]
+         "probe_all": lambda: probe(allr, "rq3_probe_seq", "全か無か")}
+DEFAULT = [k for k in PARTS if k not in ("phase12", "reset_diff", "probe_all")]
 
 
 # 入口（--only で描く図を選ぶ）
@@ -446,9 +415,9 @@ def main():
     OUT = a.out
     os.makedirs(OUT, exist_ok=True)
     only = [k for k in a.only.replace(":", ",").split(",") if k] or DEFAULT
-    MD.extend(["# 部分報酬をデフォルトにした版の図と数値（2026-12-03）", "",
+    MD.extend(["# 部分報酬版の図の数値", "",
                "学習は部分報酬（R = 正しい属性の数 / K）、評価はすべての属性が正しい割合。両者逐次、K=2、網羅率 75%"
-               f"（RQ2 以外）、シード 1〜{NR}。作成：`tankyu/figs/partial.py`（`scripts/figs_part2.sh`、debug-g）。", ""])
+               f"（RQ2 以外）、シード 1〜{NR}。作成：`tankyu/figs/partial.py`。", ""])
     for k in only:
         PARTS[k]()
     name = "values" + ("" if only == DEFAULT else "_" + "_".join(only))

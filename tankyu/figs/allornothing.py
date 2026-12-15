@@ -1,7 +1,6 @@
 import argparse
 import json
 import os
-import shutil
 
 import matplotlib
 matplotlib.use("Agg")
@@ -11,168 +10,27 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
 import tankyu.figs.base as F
-from tankyu.figs.base import (CM, COLOR, LABEL, LS, MARKER, NS, ORDER, RC, S10, S20, bar_ax, bar_kw,
+from tankyu.figs.base import (CM, COLOR, LABEL, LS, MARKER, NS, ORDER, RC, S10, S50, bar_ax, bar_kw,
                                   c75, ci, cond, inter_of, legend_below, out, pn, pooled, probe_of, runs,
                                   sender_handles, std, style_ax, vals)
 
-V1 = "Graph/build/base"
-S1120 = range(11, 51)
+BASE_OUT = "Graph/build/base"
+S11_50 = range(11, 51)
 JA = {"gru": "GRU", "gru1": "GRU（入力1回）", "linear": "線形", "spec": "非拡大線形", "orth": "直交"}
 FEW = 3
 T = []
 
 
-PAPER7 = ("rq1_phase_2", "rq1_remedies", "rq2_n_combined", "rq2_k_combined", "rq3_geometry")
-PDF_DIR = None
-
-
-# 図を PNG で保存（論文の図は PDF も）
+# 図を PNG で保存
 def save(fig, name):
-    fig.savefig(f"{F.OUT}/{name}.png", dpi=300, bbox_inches="tight", pad_inches=0.02)
-    if PDF_DIR and name in PAPER7:
-        fig.savefig(f"{PDF_DIR}/{name}.pdf", bbox_inches="tight", pad_inches=0.02)
-    plt.close(fig)
-    out(f"  -> {name}.png")
-
-
-F.save = save
+    F.save_to(fig, F.OUT, name)
 
 
 # 両者逐次の結果ファイル（ゲームの d = 5–8 は d58 と d58b を合わせる）
 def std20(sn, n, gd):
     if gd <= 4:
-        return std(sn, n, gd, S20)
-    return {**pn("c75_seq_d58", c75(n, sn), gd, S10), **pn("c75_seq_d58b", c75(n, sn), gd, S1120)}
-
-
-# RQ1 相図（全マス同じ試行数）
-def rq1_phase():
-    out("\n" + "=" * 100)
-    out("rq1_phase: rows n = 4-7, columns new d = 0-7 (game d 1-8), 20 runs in every cell (seeds 1-20); cell "
-        "'seen/unseen L' = level reached by >= half of the runs; C = number of training pairs (12 / 19 / 27 / 37)")
-    grid, short = {}, []
-    for sn in ORDER:
-        for n in NS:
-            for nd in range(8):
-                rs = list(runs(std20(sn, n, nd + 1)).values())
-                if len(rs) < 20:
-                    short.append(f"{sn} n{n} d{nd}: {len(rs)}")
-                if not rs:
-                    grid[(sn, n, nd)] = None
-                    continue
-                se, un = [r["seen"]["both"] for r in rs], [r["unseen"]["both"] for r in rs]
-                grid[(sn, n, nd)] = (float(np.mean(se)), float(np.mean(un)),
-                                     F.maj([F.level75(a, b, n) for a, b in zip(se, un)]), len(rs))
-        out(f"  {sn}")
-        for n in NS:
-            out(f"    n={n}: " + "  ".join(f"{grid[(sn, n, d)][0]:.2f}/{grid[(sn, n, d)][1]:.2f} L{grid[(sn, n, d)][2]}"
-                                          for d in range(8)))
-    if short:
-        out("  NOT drawn: cells with < 20 runs: " + "; ".join(short))
-        return None
-    T.extend(["## 相図の各セル（rq1_phase_2 / rq1_phase_all）", "",
-              "両者逐次。各セル20試行（新しい d=0–3 はシード 1–20、d=4–7 はシード 1–10 と追加の 11–20）。"
-              "値は既知 / 未知の平均と段階（半数以上の試行が達した段階）。", ""])
-    for sn in ORDER:
-        T[len(T):] = [f"### {JA[sn]}", "", "| n | " + " | ".join(f"d={d}" for d in range(8)) + " |",
-              "|---|" + "---|" * 8]
-        for n in NS:
-            T.append(f"| {n} | " + " | ".join(f"{grid[(sn, n, d)][0]:.2f} / {grid[(sn, n, d)][1]:.2f}（L{grid[(sn, n, d)][2]}）"
-                                             for d in range(8)) + " |")
-        T.append("")
-    g3 = {k: v[:3] for k, v in grid.items()}
-    legend = [Patch(color=F.LVCOL(X - 1), label=lab) for X, lab in
-              ((1, "L1  seen < 1/C"), (2, "L2  seen = 1/C"), (3, "L3  seen > 1/C"), (4, "L4  L3 + unseen ≥ .5"))]
-    legend += [Line2D([], [], color="#d62728", ls=F.BSTYLE[X], lw=2.0, label=lab) for X, lab in
-               ((1, "L1 | L2"), (2, "L2 | L3"), (3, "L3 | L4"))]
-    with plt.rc_context(RC):
-        w = 17 * CM
-        fig, axes = plt.subplots(1, 2, figsize=(w, w * 0.40), sharey=True)
-        for ax, sn in zip(axes, ("gru", "orth")):
-            F.phase_panel(ax, g3, sn, 9)
-        axes[0].set_ylabel("recipe types n")
-        fig.tight_layout(rect=(0, 0.13, 1, 1))
-        fig.legend(handles=legend, loc="lower center", ncol=4, frameon=False, handlelength=1.8, columnspacing=1.0,
-                   bbox_to_anchor=(.5, 0.0))
-        save(fig, "rq1_phase_2")
-        fig, axes = plt.subplots(2, 3, figsize=(w, w * 0.80))
-        for k, sn in enumerate(ORDER):
-            F.phase_panel(axes.flat[k], g3, sn, 7)
-            if k % 3 == 0:
-                axes.flat[k].set_ylabel("recipe types n")
-        axes.flat[-1].axis("off")
-        fig.tight_layout()
-        axes.flat[-1].legend(handles=legend, loc="center", ncol=1, frameon=False, handlelength=1.8)
-        save(fig, "rq1_phase_all")
-    return grid
-
-
-# RQ1 対策（Receiver reset と部分報酬）
-def remedies(name, ns):
-    out("\n" + "=" * 100)
-    out(f"{name}: left Receiver reset (both sequential, new d 0, n = 4-7 pooled, 80 runs per bar); right partial reward "
-        f"(n = {','.join(map(str, ns))} pooled; new d 0-3 seeds 1-20, 4-7 seeds 1-10, the same seeds for both rewards); "
-        "mean ± 95% t")
-    T.extend([f"## {name}", ""])
-    xs = list(range(8))
-    with plt.rc_context(RC):
-        fig = plt.figure(figsize=(17 * CM, 17 * CM * 0.50))
-        gs = fig.add_gridspec(2, 2, width_ratios=[1, 1.5], wspace=0.25, hspace=0.18)
-        L = [fig.add_subplot(gs[0, 0])]
-        L.append(fig.add_subplot(gs[1, 0], sharex=L[0]))
-        Rr = [fig.add_subplot(gs[0, 1])]
-        Rr.append(fig.add_subplot(gs[1, 1], sharex=Rr[0]))
-        w = 0.38
-        T[len(T):] = ["左：Receiver reset（両者逐次、新しい d=0、n=4–7 をまとめて、各80試行）。平均 ± 95% 信頼区間の半幅。", "",
-              "| Sender | 指標 | reset なし | reset あり |", "|---|---|---|---|"]
-        for i, key in enumerate(("seen", "unseen")):
-            ax = L[i]
-            for k, sn in enumerate(ORDER):
-                cells = []
-                for rst, dx in ((False, -w / 2), (True, w / 2)):
-                    rs = pooled(lambda n: cond(sn, n, 1, reset=rst))
-                    m, h = ci(vals(rs, key))
-                    ax.bar(k + dx, m, w * 0.95, yerr=h, capsize=1.2, error_kw=dict(lw=0.6), **bar_kw(sn, rst))
-                    cells.append(f"{m:.3f} ± {h:.3f}（{len(rs)}）")
-                T.append(f"| {JA[sn]} | {'既知' if key == 'seen' else '未知'} | {cells[0]} | {cells[1]} |")
-            ax.axhline(F.CHANCE, color="black", ls="--", lw=0.8)
-            bar_ax(ax)
-            ax.set_xticks([])
-        L[0].set_ylabel("Seen accuracy")
-        L[1].set_ylabel("Unseen accuracy")
-        L[0].set_title("Receiver reset (d = 0)")
-        plt.setp(L[0].get_xticklabels(), visible=False)
-        T[len(T):] = ["", f"右：部分報酬（両者逐次、n={','.join(map(str, ns))} をまとめて）。値は平均 ± 95% 信頼区間の半幅（試行数）。", "",
-              "| Sender | 報酬 | 指標 | " + " | ".join(f"d={d}" for d in xs) + " |", "|---|---|---|" + "---|" * 8]
-        for sn in ("gru", "orth"):
-            for rew, ls in (("all", "--"), ("partial", "-")):
-                for i, key in enumerate(("seen", "unseen")):
-                    D = [{(n, s): r for n in ns for s, r in runs(std(sn, n, nd + 1, reward=rew)).items()} for nd in xs]
-                    mh = [ci(vals(r, key)) for r in D]
-                    off = -0.06 if sn == "gru" else 0.06
-                    Rr[i].errorbar(np.array(xs) + off, [m for m, _ in mh], [h for _, h in mh], color=COLOR[sn],
-                                   marker=MARKER[sn], ms=3.5, lw=1.3, ls=ls, capsize=1.5, elinewidth=0.7,
-                                   mfc=COLOR[sn] if rew == "partial" else "white")
-                    T.append(f"| {JA[sn]} | {'部分報酬' if rew == 'partial' else '全か無か'} | "
-                             f"{'既知' if key == 'seen' else '未知'} | "
-                             + " | ".join(f"{m:.3f} ± {h:.3f}（{len(r)}）" for (m, h), r in zip(mh, D)) + " |")
-        for i in (0, 1):
-            style_ax(Rr[i])
-            Rr[i].set_xticks(xs)
-            Rr[i].set_xlim(-0.4, 7.4)
-        plt.setp(Rr[0].get_xticklabels(), visible=False)
-        Rr[1].set_xlabel("delay d")
-        Rr[0].set_title("Partial reward" + ("" if len(ns) == 4 else f" (n = {ns[0]})"))
-        hs = [Patch(label=LABEL[s], **bar_kw(s)) for s in ORDER] + \
-             [Patch(facecolor="white", edgecolor="#444444", hatch="////", lw=0.8, label="no reset"),
-              Patch(color="#444444", label="with reset"),
-              Line2D([], [], color="#444444", ls="--", marker="o", mfc="white", ms=3.5, lw=1.3, label="all-or-nothing"),
-              Line2D([], [], color="#444444", ls="-", marker="o", ms=3.5, lw=1.3, label="partial reward")]
-        fig.legend(handles=hs, loc="lower center", ncol=5, frameon=False, bbox_to_anchor=(0.5, -0.02),
-                   handlelength=1.8, columnspacing=0.9)
-        fig.subplots_adjust(left=0.08, right=0.99, top=0.93, bottom=0.25)
-        save(fig, name)
-    T.append("")
+        return std(sn, n, gd, S50)
+    return {**pn("c75_seq_d58", c75(n, sn), gd, S10), **pn("c75_seq_d58b", c75(n, sn), gd, S11_50)}
 
 
 METS = (("Ingredient\nprobe (unseen)", lambda r: probe_of(r, "ing")),
@@ -195,15 +53,14 @@ def probe_bar(ax, x, wid, v, kw, color):
 
 # 図6 RQ3 幾何（base.py の値から描く）
 def rq3_geometry():
-    from tankyu.figs.lib.geometry import RANDOM_COS
     out("\n" + "=" * 100)
-    out(f"rq3_geometry: as v1 (runs from {V1}/rq3_geometry_runs.json); dotted = E|cos| of two independent uniformly "
-        f"random directions in 64-d = Gamma(32) / (sqrt(pi) Gamma(32.5)) = {RANDOM_COS:.4f}")
-    R = json.load(open(f"{V1}/rq3_geometry_runs.json"))
+    out(f"rq3_geometry (runs from {BASE_OUT}/rq3_geometry_runs.json); dotted = E|cos| of two independent uniformly "
+        f"random directions in 64-d = Gamma(32) / (sqrt(pi) Gamma(32.5)) = {F.RANDOM_COS:.4f}")
+    R = json.load(open(f"{BASE_OUT}/rq3_geometry_runs.json"))
     rnd = Line2D([], [], color="#444444", ls=":", lw=0.9, label="random directions")
     with plt.rc_context(RC):
         fig, (a, b) = plt.subplots(1, 2, figsize=(8 * CM, 8 * CM * 0.72))
-        F.geo_panel(a, b, R, 2, RANDOM_COS)
+        F.geo_panel(a, b, R, 2, F.RANDOM_COS)
         a.set_ylabel("|cos|")
         b.set_ylabel("norm")
         a.set_title("angle")
@@ -214,7 +71,7 @@ def rq3_geometry():
         save(fig, "rq3_geometry")
         fig, axes = plt.subplots(2, 3, figsize=(17 * CM, 17 * CM * 0.52), sharey="row")
         for j, nd in enumerate((0, 1, 2)):
-            F.geo_panel(axes[0, j], axes[1, j], R, nd, RANDOM_COS)
+            F.geo_panel(axes[0, j], axes[1, j], R, nd, F.RANDOM_COS)
             axes[0, j].set_title(f"d = {nd}")
             axes[0, j].set_xlabel("")
         axes[0, 0].set_ylabel("|cos|")
@@ -224,8 +81,8 @@ def rq3_geometry():
     T.extend(["## 幾何の図（rq3_geometry / rq3_geometry_all_d）", "",
               "両者逐次、n=4,5 の成功試行、保存したモデルから計算。|cos| は試行の平均 ± SD、ノルムは試行の幾何平均"
               "（括弧は log10 の SD から求めた ±1 SD の範囲）。最後の時刻は t = 2(d+1) − 1。"
-              f"点線（random directions）= {RANDOM_COS:.4f}。", "",
-              "| 新しい d | Sender | 成功試行 | |cos| t=0 | |cos| 最後 | ノルム t=0 | ノルム 最後 |", "|---|---|---|---|---|---|---|"])
+              f"点線（random directions）= {F.RANDOM_COS:.4f}。", "",
+              "| d | Sender | 成功試行 | |cos| t=0 | |cos| 最後 | ノルム t=0 | ノルム 最後 |", "|---|---|---|---|---|---|---|"])
     for nd in (0, 1, 2):
         for sn in F.GEO_S:
             rs = [r for r in R if r["sender"] == sn and r["nd"] == nd]
@@ -252,11 +109,11 @@ def mci(rs, key):
 # 表：RQ2 の各点
 def numbers_rq2():
     T[len(T):] = ["## RQ2（rq2_n_combined、rq2_k_combined の各点）", "",
-                  "両者逐次、シード 1–20（各点20試行）。平均 ± 95% 信頼区間の半幅。偶然の水準は 1/n^K。", ""]
+                  "両者逐次。平均 ± 95% 信頼区間の半幅。偶然の水準は 1/n^K。", ""]
     KN = {2: 12, 3: 48, 4: 192}
     parts = [("訓練データ12通りで固定、n=4–7（K=2）", "n", NS, lambda x, sn, gd: F.n12_src(x, sn, gd),
               lambda x: f"学習12（網羅率 {12 / x ** 2:.0%}）"),
-             ("網羅率75%で固定、n=4–7（K=2）", "n", NS, lambda x, sn, gd: std(sn, x, gd, S20),
+             ("網羅率75%で固定、n=4–7（K=2）", "n", NS, lambda x, sn, gd: std(sn, x, gd, S50),
               lambda x: f"学習{F.N75[x]}（網羅率 {F.N75[x] / x ** 2:.0%}）"),
              ("訓練データ12個で固定、n=4、K=2–4", "K", (2, 3, 4), lambda x, sn, gd: F.k_src(x, 12, sn, gd),
               lambda x: f"学習12（網羅率 {12 / 4 ** x:.0%}）"),
@@ -273,43 +130,21 @@ def numbers_rq2():
         T.append("")
 
 
-# 入口（--only で描く図を選ぶ）
+# 入口：図6（RQ3 幾何）と表（tables.md）
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out", default="Graph/build/allornothing")
-    p.add_argument("--only", default="", help="comma-separated: phase,remedies,geometry")
-    p.add_argument("--pdf_dir", default="", help="also write PDFs of the paper figures here (default: none, PNG only)")
     a = p.parse_args()
-    global PDF_DIR
-    PDF_DIR = a.pdf_dir or None
-    if PDF_DIR:
-        os.makedirs(PDF_DIR, exist_ok=True)
     F.OUT = a.out
     os.makedirs(a.out, exist_ok=True)
-    only = set(filter(None, a.only.replace(":", ",").split(",")))
-    want = lambda k: not only or k in only
-    if want("phase"):
-        rq1_phase()
-    if not only:
-        numbers_rq2()
-    if want("remedies"):
-        remedies("rq1_remedies", NS)
-        remedies("rq1_remedies_n5", (5,))
-    if want("geometry"):
-        rq3_geometry()
-    if not only:
-        for nm in ("rq2_n_combined", "rq2_k_combined"):
-            shutil.copy2(f"{V1}/{nm}.png", f"{a.out}/{nm}.png")
-            if PDF_DIR:
-                shutil.copy2(f"{V1}/{nm}.pdf", f"{PDF_DIR}/{nm}.pdf")
-        out("  copied rq2_n_combined / rq2_k_combined from v1 (unchanged)")
-    head = ["# 表の数値 revise_ver1（網羅率 75%、新しい d の定義、2026-11-29）", "",
-            "新しい d = これまでの d − 1。K=2、n=4,5,6,7、学習に使う組み合わせ 12 / 19 / 27 / 37 通り（網羅率 75%）。"
+    numbers_rq2()
+    rq3_geometry()
+    head = ["# 表の数値（全か無か、網羅率 75%）", "",
+            "K=2、n=4,5,6,7、学習に使う組み合わせ 12 / 19 / 27 / 37 通り（網羅率 75%）。"
             "成功 = 既知の正解率 ≥ 0.9。既知・未知はどちらも、すべての属性が正しい割合（greedy）。"
-            "作成：`tankyu/figs/allornothing.py`。表 2〜5 と C1 は `Graph/build/base/tables.md` のまま（値は変わらない）。", ""]
-    if not only:
-        open(f"{a.out}/tables.md", "w").write("\n".join(head + T) + "\n")
-    open(f"{a.out}/values{'_' + '_'.join(sorted(only)) if only else ''}.txt", "w").write("\n".join(F.LOG) + "\n")
+            "作成：`tankyu/figs/allornothing.py`。ほかの表は `Graph/build/base/tables.md`。", ""]
+    open(f"{a.out}/tables.md", "w").write("\n".join(head + T) + "\n")
+    open(f"{a.out}/values.txt", "w").write("\n".join(F.LOG) + "\n")
 
 
 if __name__ == "__main__":

@@ -17,7 +17,7 @@ def cond_name(n, K, N, s, rr=False):
 # 条件名から train.py の引数を作る
 def cond_args(cond):
     rr, n, K, N, s = re.fullmatch(r"(rr_)?covmp_n(\d+)k(\d+)N(\d+)_(\w+)", cond).groups()
-    return (["--n_attr", K, "--n", n, "--holdout", "fixed_n_mp", "--n_train", N, "--sender", SENDERS[s]]
+    return (["--n_attr", K, "--n", n, "--n_train", N, "--sender", SENDERS[s]]
             + (["--receiver_reset_every", "2500"] if rr else []))
 
 

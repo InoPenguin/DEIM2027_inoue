@@ -118,9 +118,7 @@ def remedies_v2(out_dir):
         fig.legend(handles=hs, loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, -0.02),
                    handlelength=2.0, columnspacing=0.9)
         fig.subplots_adjust(left=0.08, right=0.99, top=0.93, bottom=0.25)
-        for ext in ("png", "pdf"):
-            fig.savefig(f"{out_dir}/rq1_remedies_v2.{ext}", bbox_inches="tight", pad_inches=0.02,
-                        **(dict(dpi=300) if ext == "png" else {}))
+        fig.savefig(f"{out_dir}/rq1_remedies_v2.png", dpi=300, bbox_inches="tight", pad_inches=0.02)
         plt.close(fig)
     return T + [""]
 
@@ -155,12 +153,11 @@ def main():
     p.add_argument("--out", default="Graph/build/allornothing/remedies")
     a = p.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    md = ["# シードごとに対にした差と、遅延のある Receiver reset（2026-12-03）", "",
-          "両者逐次、網羅率 75%（K=2、n=4〜7、学習 12 / 19 / 27 / 37 通り）、シード 1〜20、新しい d。"
+    md = ["# シードごとに対にした差と、Receiver reset", "",
+          "両者逐次、網羅率 75%（K=2、n=4〜7、学習 12 / 19 / 27 / 37 通り）、シード 1〜50。"
           "対 = 同じ (n, シード)。同じシードなら学習と評価の分け方が同じです。値は「平均の差 [95% 信頼区間]（対の数）」、"
-          "t 分布。**†** = 信頼区間が 0 をまたぐ。作成：`tankyu/figs/remedies.py`（`scripts/fig_paired.sh`、debug-g）。", "",
-          "Receiver reset（d=1〜3 を含む）は c75_rr_seq（11/28 に game d 1〜4 = 新しい d 0〜3、シード 1〜20 で回したもの）。"
-          "reset なしは c75_seq_d13 / c75_seq_d4。", ""]
+          "t 分布。**†** = 信頼区間が 0 をまたぐ。作成：`tankyu/figs/remedies.py`。", "",
+          "Receiver reset は c75_rr_seq（ゲームの d 1〜4）、reset なしは c75_seq_d13 / c75_seq_d4。", ""]
     md += tables()
     md += remedies_v2(a.out)
     open(f"{a.out}/paired.md", "w").write("\n".join(md) + "\n")

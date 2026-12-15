@@ -6,14 +6,11 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
 
-import tankyu.figs.rq2_cov75 as R
 import tankyu.figs.base as F
 import tankyu.figs.allornothing as V
-from tankyu.figs.lib.analysis import BSTYLE, LVCOL, maj
-from tankyu.figs.base import CM, GN, NS, ORDER, RC, S20, ci, pn, runs, sender_handles, vals
+from tankyu.figs.base import maj
+from tankyu.figs.base import CM, GN, NS, ORDER, RC, S50, ci, pn, runs, sender_handles, vals
 from tankyu.figs.phase import level_1n
 
 JA = V.JA
@@ -47,6 +44,39 @@ FIX_K = ("attributes K", KS, k_src, [4.0 ** -K for K in KS],
          "attributes K (coverage " + ", ".join(f"{12 / 4 ** K:.0%}" for K in KS) + ")")
 
 
+KN = {2: 12, 3: 48, 4: 192}
+COV_N = ("values n", NS, lambda n, sn, gd: F.std(sn, n, gd, S50), [1 / n ** 2 for n in NS],
+         "values n (training pairs " + ", ".join(str(F.N75[n]) for n in NS) + ")")
+COV_K = ("attributes K", KS, lambda K, sn, gd: F.k_src(K, KN[K], sn, gd), [4.0 ** -K for K in KS],
+         "attributes K (training items " + ", ".join(str(KN[K]) for K in KS) + ")")
+
+
+# 付録 RQ2 網羅率 75% 版の図（左右 2 つの半分）
+def fig2(name, halves, hfrac, out_dir):
+    H = 17 * CM * hfrac
+    bot = 0.14 * 0.50 / hfrac
+    with plt.rc_context(RC):
+        fig, axes = plt.subplots(2, 6, figsize=(17 * CM, H), sharey=True)
+        for h, (title, xs, src, chance, xlabel) in enumerate(halves):
+            F.rq2_lines(axes[:, 3 * h:3 * h + 3], xs, src, chance, [str(x) for x in xs], "", f"{name}[{title}]")
+            if h:
+                for i in (0, 1):
+                    axes[i, 3].spines["left"].set_linewidth(2.0)
+        axes[0, 0].set_ylabel("Seen accuracy")
+        axes[1, 0].set_ylabel("Unseen accuracy")
+        top = 1 - 0.05 * 0.50 / hfrac
+        fig.tight_layout(rect=(0, bot, 1, top), w_pad=0.4)
+        for h, (title, *_, xlabel) in enumerate(halves):
+            x0, x1 = axes[0, 3 * h].get_position().x0, axes[0, 3 * h + 2].get_position().x1
+            fig.text((x0 + x1) / 2, 1 - 0.03 * 0.50 / hfrac, title, ha="center", va="bottom", fontweight="bold")
+            fig.text((x0 + x1) / 2, bot - 0.005, xlabel, ha="center", va="top")
+        fig.legend(handles=sender_handles(), loc="lower center", ncol=5, frameon=False, bbox_to_anchor=(0.5, 0.0),
+                   handlelength=2.2, columnspacing=1.0)
+        fig.savefig(f"{out_dir}/{name}.png", dpi=300, bbox_inches="tight", pad_inches=0.02)
+        plt.close(fig)
+    F.out(f"  -> {name}.png")
+
+
 # 図4 RQ2 学習 12 通り固定
 def rq2_main(out_dir, name="rq2_fixed12_main", halves=(FIX_N, FIX_K), nds=ND4, hfrac=0.50):
     nc = len(nds)
@@ -67,11 +97,9 @@ def rq2_main(out_dir, name="rq2_fixed12_main", halves=(FIX_N, FIX_K), nds=ND4, h
             fig.text((x0 + x1) / 2, bot - 0.005, xlabel, ha="center", va="top")
         fig.legend(handles=sender_handles(), loc="lower center", ncol=5, frameon=False, bbox_to_anchor=(0.5, 0.0),
                    handlelength=2.2, columnspacing=1.0)
-        for ext in ("png", "pdf"):
-            fig.savefig(f"{out_dir}/{name}.{ext}", bbox_inches="tight", pad_inches=0.02,
-                        **(dict(dpi=300) if ext == "png" else {}))
+        fig.savefig(f"{out_dir}/{name}.png", dpi=300, bbox_inches="tight", pad_inches=0.02)
         plt.close(fig)
-    F.out(f"  -> {name}.png / .pdf")
+    F.out(f"  -> {name}.png")
 
 
 # RQ2 の値の表
@@ -145,28 +173,10 @@ LEGEND12 = (((1, "L1  seen < 1/12"), (2, "L2  seen = 1/12"), (3, "L3  seen > 1/1
 # 相図の 12 通り版
 def phase(out_dir):
     g12, g75, info = phase_grid()
-    legend = [Patch(color=LVCOL(X - 1), label=lab) for X, lab in
-              ((1, "L1  seen < 1/12"), (2, "L2  seen = 1/12"), (3, "L3  seen > 1/12"), (4, "L4  L3 + unseen > 1/n"))]
-    legend += [Line2D([], [], color="#d62728", ls=BSTYLE[X], lw=2.0, label=lab) for X, lab in
-               ((1, "L1 | L2"), (2, "L2 | L3"), (3, "L3 | L4"))]
-    F.OUT = out_dir
-    with plt.rc_context(RC):
-        w = 17 * CM
-        fig, axes = plt.subplots(2, 3, figsize=(w, w * 0.80))
-        for k, sn in enumerate(ORDER):
-            F.phase_panel(axes.flat[k], g12, sn, 7)
-            if k % 3 == 0:
-                axes.flat[k].set_ylabel("recipe types n")
-        axes.flat[-1].axis("off")
-        fig.tight_layout()
-        axes.flat[-1].legend(handles=legend, loc="center", ncol=1, frameon=False, handlelength=1.8)
-        for ext in ("png", "pdf"):
-            fig.savefig(f"{out_dir}/rq1_phase_all_fixed12.{ext}", bbox_inches="tight", pad_inches=0.02,
-                        **(dict(dpi=300) if ext == "png" else {}))
-        plt.close(fig)
+    F.draw_phase(g12, LEGEND12, out_dir, "rq1_phase_3_fixed12", "rq1_phase_all_fixed12")
     L = ["## 2. 相図（学習 12 通り固定）", "",
          "各セル：段階（既知の平均 / 未知の平均、試行数）。段階は k = round(既知 × 12)、L4 は k ≥ 2 かつ 未知 > 1/n、"
-         "20 試行の累積多数決。網羅率 75% 版（rq1_phase_2_1n）から段階が変わったセルは「L3→**L4**」のように太字です。"
+         "20 試行の累積多数決。網羅率 75% 版（rq1_phase_all_1n）から段階が変わったセルは「L3→**L4**」のように太字です。"
          "n=4 は網羅率 75% と同じ設定（同じ試行）なので変わりません。", ""]
     changed = []
     for sn in ORDER:
@@ -192,36 +202,21 @@ def phase(out_dir):
     return L
 
 
-# 入口（--d04 で d = 0–4 版）
+# 入口：図4（d = 0–4）、付録の RQ2 網羅率 75% 版と相図 12 通り版、数値（values.md）
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out", default="Graph/build/allornothing/fixed12")
-    p.add_argument("--d04", action="store_true",
-                   help="only rq2_fixed12_main_d04 (new d 0-4; K = 3, 4 at d 4 from f12_d5k) and values_d04.md")
     a = p.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    if a.d04:
-        nds = (0, 1, 2, 3, 4)
-        rq2_main(a.out, "rq2_fixed12_main_d04", nds=nds, hfrac=0.47)
-        T, M = rq2_table(nds=nds)
-        mono, cnt = monotone(M, nds=nds)
-        md = ["# rq2_fixed12_main_d04 の数値（2026-12-05）", "",
-              "両者逐次（全か無か）、シード 1–20、新しい d=0–4。平均 ± 95% 信頼区間の半幅（t 分布）（試行数）。"
-              "d=4：n は f12_d58 / c75_seq_d58(b)、K=3・4 は f12_d5k。作成：`tankyu/figs/rq2_fixed12.py --d04`。", ""]
-        md += T + ["", "## n・K が増えると正解率が上がる箇所", ""]
-        md += [f"- {t}・{'既知' if k == 'seen' else '未知'}：{c[0]} / {c[1]} 組で上がる" for (t, k), c in cnt.items()]
-        md += [""] + mono + [""]
-        open(f"{a.out}/values_d04.md", "w").write("\n".join(md) + "\n")
-        print("\n".join(md), flush=True)
-        return
-    rq2_main(a.out)
-    R.fig2("rq2_cov75_appendix", [R.COV_N, R.COV_K], 0.50, a.out)
-    T, M = rq2_table()
-    mono, cnt = monotone(M)
-    md = ["# 学習 12 通り固定の図の数値（2026-12-03）", "",
-          "両者逐次、シード 1–20、新しい d。平均 ± 95% 信頼区間の半幅（t 分布）（試行数）。"
-          "作成：`tankyu/figs/rq2_fixed12.py`（`scripts/fig_fixed12.sh`、debug-g）。", "",
-          "## 1. rq2_fixed12_main の各点", ""] + T + [""]
+    nds = (0, 1, 2, 3, 4)
+    rq2_main(a.out, "rq2_fixed12_main_d04", nds=nds, hfrac=0.47)
+    fig2("rq2_cov75_appendix", [COV_N, COV_K], 0.50, a.out)
+    T, M = rq2_table(nds=nds)
+    mono, cnt = monotone(M, nds=nds)
+    md = ["# 学習 12 通り固定の図の数値", "",
+          "両者逐次（全か無か）、d=0–4。平均 ± 95% 信頼区間の半幅（t 分布）（試行数）。"
+          "作成：`tankyu/figs/rq2_fixed12.py`。", "",
+          "## 1. rq2_fixed12_main_d04 の各点", ""] + T + [""]
     md += phase(a.out)
     md += ["## 3. n・K が増えると正解率が上がる箇所", "",
            "隣り合う x（n=4→5→6→7、K=2→3→4）で平均が上がった組をすべて並べました。"]

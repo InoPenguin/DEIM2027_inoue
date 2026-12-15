@@ -13,11 +13,11 @@
 
 図表（学習はしない。json と .pt を読むだけ。コードはすべて tankyu/figs/）
   scripts/figures.sh（PART = 段）
-    base           base.py          ─→ Graph/build/base/            （図6 の元データ、RQ2 の旧図）
+    base           base.py          ─→ Graph/build/base/            （図6 の元データ、tables.md）
     allornothing1  allornothing.py  ─→ Graph/build/allornothing/    （base の出力を読む。tables.md）
                    phase.py         ─→ Graph/build/allornothing/phase/
                    remedies.py      ─→ Graph/build/allornothing/remedies/
-    allornothing2  rq2_fixed12.py   ─→ Graph/build/allornothing/fixed12/（rq2_cov75.py が tables.md と照合）
+    allornothing2  rq2_fixed12.py   ─→ Graph/build/allornothing/fixed12/
                    partial.py --only probe_all ─→ Graph/build/allornothing/（図5）
     partial1       partial.py       ─→ Graph/build/partial/         （部分報酬版、values.md）
     partial2       partial.py --only phase12,reset_diff
@@ -53,7 +53,7 @@
   - `partial`（部分報酬）：正しい属性の割合。評価はどちらも「全属性が正しい」割合です。
 - 論文の d は、ゲームの d から 1 を引いた値です（論文の d = 0 はゲームの d = 1）。ゲームの d は 1 以上です。
 
-**学習に使う組み合わせ（`--holdout fixed_n_mp`）**
+**学習に使う組み合わせ（`--n_train`、`env.py` の `fixed_n_split`）**
 
 学習に使う組み合わせを `--n_train` 通りに固定し、各属性の値の対（minimal pair）が学習に少なくとも1つずつ入るように選びます。残りが未知の組み合わせです。分け方はシードだけで決まります（論文の網羅率 75% と、学習 12 通り固定）。
 
@@ -96,7 +96,7 @@
 
 ## 3. `grids.py`：条件とグリッド、並列実行
 
-- **条件名**：`covmp_n{n}k{K}N{N}_{Sender}` の形で、`cond_args` が名前を読んで `train.py` の引数にします。例：`covmp_n5k2N19_orth_nofb` = K=2、n=5、学習 19 通り（`fixed_n_mp`）、直交 Sender。頭に `rr_` が付くと Receiver reset あり。
+- **条件名**：`covmp_n{n}k{K}N{N}_{Sender}` の形で、`cond_args` が名前を読んで `train.py` の引数にします。例：`covmp_n5k2N19_orth_nofb` = K=2、n=5、学習 19 通り、直交 Sender。頭に `rr_` が付くと Receiver reset あり。
 - **`GRIDS`**：グリッドごとに（条件の一覧、ゲームの d、シード、追加の引数）を定義します。論文で使う 24 個だけで、一覧は `docs/EXPERIMENTS.md` にあります。シードの範囲はグリッドごとに違い、多くは 1–50 です（`docs/EXPERIMENTS.md` の表）。
 - **実行**：`python -m tankyu.toy.grids --grid <名前>` で、まだ結果がない試行だけを 64 並列で実行します（時間のかかる試行から）。実行中の試行は `<out>.claim` で印を付け、ほかのジョブは 45 分間それを飛ばします。
 
@@ -110,21 +110,12 @@
 
 | ファイル | 内容 |
 |---|---|
-| `base.py` | 網羅率 75% の図表の土台。ほかの図のコードが、グリッドの場所（`runs`、`c75` など）、色、図の大きさ、信頼区間（`ci`）をここから import する。RQ3 の幾何の試行ごとの値を `rq3_geometry_runs.json` に書く |
-| `allornothing.py` | 全か無か版の RQ1（相図、対策）、RQ3（図6 幾何）、表（`tables.md`） |
-| `phase.py` | 図2 RQ1 相図。レベル L4 = 既知の組み合わせのうち 2 通り以上に正解し（k = round(既知の正解率 × 学習の組み合わせ数) ≥ 2）、未知の正解率 > 1/n。各マスは 50 試行の累積多数決 |
+| `base.py` | 図表の土台。ほかの図のコードが、結果の読み込み（`load`、`load_sender`）、グリッドの場所（`runs`、`c75` など）、色、図の大きさ、相図（`phase_panel`、`draw_phase`）、信頼区間（`ci`）、RQ3 の幾何（`geometry`）をここから import する。RQ3 の幾何の試行ごとの値を `rq3_geometry_runs.json` に、表の数値を `tables.md` に書く |
+| `allornothing.py` | 全か無か版の図6（RQ3 幾何、`base.py` の json から描く）と RQ2 の表（`tables.md`） |
+| `phase.py` | 図2 RQ1 相図（GRU・線形・直交の 3 パネル版と、Sender 5 種版）。レベル L4 = 既知の組み合わせのうち 2 通り以上に正解し（k = round(既知の正解率 × 学習の組み合わせ数) ≥ 2）、未知の正解率 > 1/n。各マスは 50 試行の累積多数決 |
 | `remedies.py` | 図3 RQ1 対策：Receiver reset（d = 0–3）と部分報酬。同じ (n, シード) で対にした差 |
-| `rq2_fixed12.py` | 図4 RQ2：学習 12 通り固定で n と K を変える。付録の相図 12 通り版 |
-| `rq2_cov75.py` | 付録 RQ2 網羅率 75% 版（`rq2_fixed12.py` が使う） |
+| `rq2_fixed12.py` | 図4 RQ2：学習 12 通り固定で n と K を変える（d = 0–4）。付録の RQ2 網羅率 75% 版と相図 12 通り版 |
 | `partial.py` | 部分報酬版の図すべて（相図、報酬と reset、RQ2、位置プローブ、幾何）と、全か無か版の図5 位置プローブ（`--only probe_all`）。数値は `values.md` |
-
-**部品（`tankyu/figs/lib/`）**
-
-| ファイル | 内容 |
-|---|---|
-| `analysis.py` | json の読み込み（`load`、`load_sender`）、相図のレベル（`level`、`maj`）、色・記号 |
-| `d0.py`、`gru1.py` | 相図の境界線とタイトル（`draw_boundaries`、`TITLE`）、入力1回の GRU の読み込み。`base.py` が import する |
-| `geometry.py` | RQ3 の幾何（属性の違いを表すベクトルの角度と大きさ、`geometry()`） |
 
 ---
 
@@ -134,7 +125,7 @@
 |---|---|
 | 試行ごとの結果 | `results/toy/<グリッド>/<条件>/delay{d}_seed{s}.json`（`.pt`） |
 | 図表（途中） | `Graph/build/base/`、`Graph/build/allornothing/`、`Graph/build/partial/` |
-| 論文の図のまとめ | `Graph/paper_allornothing/`、`Graph/paper_partial/`（`index.md` に一覧） |
+| 論文の図のまとめ | `Graph/paper_allornothing/`、`Graph/paper_partial/`（一覧は `scripts/collect.sh`） |
 | ジョブのログ | `LOG/` |
 
 `results/`、`Graph/`、`LOG/` は git の管理外です。

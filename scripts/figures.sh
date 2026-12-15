@@ -22,7 +22,6 @@ if want allornothing1; then
 fi
 if want allornothing2; then
   python -m tankyu.figs.rq2_fixed12 --out $A/fixed12
-  python -m tankyu.figs.rq2_fixed12 --d04 --out $A/fixed12
   python -m tankyu.figs.partial --only probe_all --out $A
 fi
 if want partial1; then
