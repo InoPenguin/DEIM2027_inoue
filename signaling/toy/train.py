@@ -6,9 +6,9 @@ import time
 import numpy as np
 import torch
 
-from tankyu.toy.env import fixed_n_split, play
-from tankyu.toy.evaluation import evaluate, interaction_share, positional_probe, topsim
-from tankyu.toy.models import SENDERS, Receiver, make_sender, reinit
+from signaling.toy.env import fixed_n_split, play
+from signaling.toy.evaluation import evaluate, interaction_share, positional_probe, topsim
+from signaling.toy.models import SENDERS, Receiver, make_sender, reinit
 
 OPTIMIZERS = {
     "adam": lambda ps, lr: torch.optim.Adam(ps, lr=lr),

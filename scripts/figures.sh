@@ -13,22 +13,22 @@ A=Graph/build/allornothing
 P=Graph/build/partial
 want() { [ -z "$PART" ] || [ "$PART" = "$1" ]; }
 if want base; then
-  python -m tankyu.figs.base --out Graph/build/base
+  python -m signaling.figs.base --out Graph/build/base
 fi
 if want allornothing1; then
-  python -m tankyu.figs.allornothing --out $A
-  python -m tankyu.figs.phase --out $A/phase
-  python -m tankyu.figs.remedies --out $A/remedies
+  python -m signaling.figs.allornothing --out $A
+  python -m signaling.figs.phase --out $A/phase
+  python -m signaling.figs.remedies --out $A/remedies
 fi
 if want allornothing2; then
-  python -m tankyu.figs.rq2_fixed12 --out $A/fixed12
-  python -m tankyu.figs.partial --only probe_all --out $A
+  python -m signaling.figs.rq2_fixed12 --out $A/fixed12
+  python -m signaling.figs.partial --only probe_all --out $A
 fi
 if want partial1; then
-  python -m tankyu.figs.partial --out $P
+  python -m signaling.figs.partial --out $P
 fi
 if want partial2; then
-  python -m tankyu.figs.partial --only phase12,reset_diff --out $P
+  python -m signaling.figs.partial --only phase12,reset_diff --out $P
 fi
 if want collect; then
   sh scripts/collect.sh

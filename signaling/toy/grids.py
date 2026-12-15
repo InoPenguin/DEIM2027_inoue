@@ -80,7 +80,7 @@ def jobs_of(grids, root):
                 for s in seeds:
                     out = os.path.join(root, grid, cond, f"delay{d}_seed{s}.json")
                     if not os.path.exists(out):
-                        jobs.append(["python", "-m", "tankyu.toy.train", "--delay", str(d), "--seed", str(s),
+                        jobs.append(["python", "-m", "signaling.toy.train", "--delay", str(d), "--seed", str(s),
                                      "--out", out] + cond_args(cond) + extra)
     return sorted(jobs, key=cost)
 

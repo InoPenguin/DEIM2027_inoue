@@ -13,8 +13,8 @@ from matplotlib.colors import ListedColormap
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-from tankyu.toy.grids import N75, cond_name
-from tankyu.toy.models import make_sender
+from signaling.toy.grids import N75, cond_name
+from signaling.toy.models import make_sender
 
 NEW, OUT = "results/toy", None
 ORDER = ("gru", "gru1", "linear", "spec", "orth")

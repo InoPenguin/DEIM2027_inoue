@@ -8,8 +8,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
 
-import tankyu.figs.base as F
-from tankyu.figs.base import CM, COLOR, LABEL, LS, MARKER, NS, ORDER, RC, ci, cond, pooled, std, runs, vals
+import signaling.figs.base as F
+from signaling.figs.base import CM, COLOR, LABEL, LS, MARKER, NS, ORDER, RC, ci, cond, pooled, std, runs, vals
 
 ND = (0, 1, 2, 3)
 

@@ -4,7 +4,7 @@ import numpy as np
 import torch
 from scipy.stats import spearmanr
 
-from tankyu.toy.env import attr_names, onehot_tasks, play
+from signaling.toy.env import attr_names, onehot_tasks, play
 
 
 # 既知・未知の課題の正解率

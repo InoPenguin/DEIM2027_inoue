@@ -7,10 +7,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-import tankyu.figs.base as F
-import tankyu.figs.allornothing as V
-from tankyu.figs.base import maj
-from tankyu.figs.base import CM, GN, NS, ORDER, RC, S50, ci, pn, runs, sender_handles, vals
+import signaling.figs.base as F
+import signaling.figs.allornothing as V
+from signaling.figs.base import maj
+from signaling.figs.base import CM, GN, NS, ORDER, RC, S50, ci, pn, runs, sender_handles, vals
 
 KS = (2, 3, 4)
 ND4 = (0, 1, 2, 3)

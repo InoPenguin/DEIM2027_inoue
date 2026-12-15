@@ -9,12 +9,12 @@ import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-import tankyu.figs.rq2_fixed12 as X
-import tankyu.figs.base as F
-import tankyu.figs.allornothing as V
-from tankyu.figs.base import load, load_sender, maj
-from tankyu.figs.base import CM, COLOR, GN, LABEL, LS, MARKER, NS, ORDER, RC, S10, S50, c75, ci, pn, runs, vals
-from tankyu.figs.phase import LEGEND, level_1n
+import signaling.figs.rq2_fixed12 as X
+import signaling.figs.base as F
+import signaling.figs.allornothing as V
+from signaling.figs.base import load, load_sender, maj
+from signaling.figs.base import CM, COLOR, GN, LABEL, LS, MARKER, NS, ORDER, RC, S10, S50, c75, ci, pn, runs, vals
+from signaling.figs.phase import LEGEND, level_1n
 
 DS = tuple(range(8))
 ND4 = (0, 1, 2, 3)

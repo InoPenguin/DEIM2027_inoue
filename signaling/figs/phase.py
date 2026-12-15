@@ -3,10 +3,10 @@ import os
 
 import numpy as np
 
-import tankyu.figs.base as F
-import tankyu.figs.allornothing as V
+import signaling.figs.base as F
+import signaling.figs.allornothing as V
 
-from tankyu.figs.base import N75, NS, ORDER, maj, runs
+from signaling.figs.base import N75, NS, ORDER, maj, runs
 
 DS = range(8)
 NR = 50

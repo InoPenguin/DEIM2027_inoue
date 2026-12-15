@@ -9,8 +9,8 @@ import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-import tankyu.figs.base as F
-from tankyu.figs.base import (CM, COLOR, LABEL, LS, MARKER, NS, ORDER, RC, S10, S50, bar_ax, bar_kw,
+import signaling.figs.base as F
+from signaling.figs.base import (CM, COLOR, LABEL, LS, MARKER, NS, ORDER, RC, S10, S50, bar_ax, bar_kw,
                                   c75, ci, cond, inter_of, legend_below, out, pn, pooled, probe_of, runs,
                                   sender_handles, std, style_ax, vals)
 
