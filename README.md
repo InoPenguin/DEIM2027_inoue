@@ -82,4 +82,4 @@ qsub -v PART=v1 scripts/paper_figs.sh
 
 ## 元のリポジトリとの関係
 
-tzkwkblab/tankyu2026 の main（`4b35586`）から、論文で使うトイの部分だけを移したものです。以前の版にあった配達環境（OvercookedV2）の実験は論文に載せていないので、外しました（`e3f17f3` までの履歴に残っています）。
+tzkwkblab/tankyu2026 の main（`4b35586`）から、論文で使うトイの部分だけを移したものです。
