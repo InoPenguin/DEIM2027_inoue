@@ -21,7 +21,7 @@
                    partial.py --only probe_all ─→ Graph/build/allornothing/（図5）
     partial1       partial.py       ─→ Graph/build/partial/         （部分報酬版、values.md）
     partial2       partial.py --only phase12,reset_diff
-    collect        collect_allornothing.sh, collect_partial.sh ─→ Graph/paper_allornothing/, Graph/paper_partial/
+    collect        collect.sh ─→ Graph/paper_allornothing/, Graph/paper_partial/
 ```
 
 計算はすべて qsub のジョブで実行します。`scripts/env.sh` が、仮想環境と PYTHONPATH をすべてのジョブで同じように設定します。

@@ -51,7 +51,7 @@
 | 図6 RQ3 属性の違いを表すベクトル | `base.py`（値）→ `allornothing.py` → `rq3_geometry` | `partial.py` → `rq3_geometry_part` |
 | 付録 | `rq2_fixed12.py`、`phase.py`、`allornothing.py` | `partial.py` |
 
-図1（ゲームの時刻の流れ）は実験の結果ではないので、ここにはありません。全体の一覧は、`scripts/collect_allornothing.sh` と `scripts/collect_partial.sh` の `LIST` にあります。
+図1（ゲームの時刻の流れ）は実験の結果ではないので、ここにはありません。全体の一覧は、`scripts/collect.sh` の `ALLORNOTHING` と `PARTIAL` にあります。
 
 ## 注意
 

@@ -8,7 +8,9 @@
 cd "${PBS_O_WORKDIR:-$(dirname "$0")/..}"
 mkdir -p LOG
 . scripts/env.sh
+rc=0
 for g in $(echo "${GRID:?set GRID}" | tr ':,' '  '); do
-  python -m tankyu.toy.grids --grid "$g" > "LOG/train.${PBS_JOBID:-local}.$g.txt" 2>&1
+  python -m tankyu.toy.grids --grid "$g" > "LOG/train.${PBS_JOBID:-local}.$g.txt" 2>&1 || { echo "failed: $g"; rc=1; }
 done
-echo "=== exit code: $? ==="
+echo "=== done (exit $rc) ==="
+exit $rc

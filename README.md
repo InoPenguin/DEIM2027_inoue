@@ -13,9 +13,8 @@
 scripts/
   env.sh                    ジョブ共通の環境（仮想環境・PYTHONPATH）
   train.sh                  学習：グリッド単位（qsub -v GRID=...）
-  figures.sh                図表：論文の図と表をすべて描き、最後に下の 2 つで集める
-  collect_allornothing.sh   全か無か版の図を Graph/paper_allornothing/ に集める
-  collect_partial.sh        部分報酬版の図を Graph/paper_partial/ に集める
+  figures.sh                図表：論文の図と表をすべて描き、最後に collect.sh で集める
+  collect.sh                論文の図を Graph/paper_allornothing/ と Graph/paper_partial/ に集める
 tankyu/toy/                 学習
   env.py                    ゲームの規則（学習と未知の組み合わせの分割、1バッチの対戦）
   models.py                 Sender と Receiver
@@ -66,7 +65,7 @@ qsub scripts/figures.sh                       # 全部を1ジョブで
 qsub -v PART=base scripts/figures.sh          # 1段ずつ（30 分の debug-g に収める場合）
 ```
 
-段は次の順に実行してください。後の段は前の段の出力を読みます。
+段は次の順に実行してください。後の段は前の段の出力を読みます。途中でエラーが出たら、そこで止まります。
 
 | 段（PART） | 実行するコード | 出力 |
 |---|---|---|
@@ -75,13 +74,13 @@ qsub -v PART=base scripts/figures.sh          # 1段ずつ（30 分の debug-g �
 | `allornothing2` | `figs/rq2_fixed12.py`（`--d04` も）、`partial.py --only probe_all` | `Graph/build/allornothing/`（`fixed12/`、図5） |
 | `partial1` | `figs/partial.py` | `Graph/build/partial/`（`values.md`） |
 | `partial2` | `figs/partial.py --only phase12,reset_diff` | 同上 |
-| `collect` | `collect_allornothing.sh`、`collect_partial.sh` | 下の 2 つのフォルダ |
+| `collect` | `collect.sh` | 下の 2 つのフォルダ |
 
 最後に次の2つのフォルダができます。それぞれに `index.md`（図の一覧と元のファイル）があります。
 
 | フォルダ | 中身 |
 |---|---|
-| `Graph/paper_allornothing/` | 全か無か版：`main/`（本文の図2〜6）、`appendix/`（付録）、`check/`（旧版・別案） |
+| `Graph/paper_allornothing/` | 全か無か版：`main/`（本文の図2〜6）、`appendix/`（付録） |
 | `Graph/paper_partial/` | 部分報酬版：同じ構成、数値は `values.md` |
 
 図は横幅 17 cm（2段組）または 8 cm（1段）、文字 9 pt です。PNG は 300 dpi、PDF はフォントを埋め込んであります。
