@@ -14,12 +14,12 @@
 図表（学習はしない。json と .pt を読むだけ。コードはすべて tankyu/figs/）
   scripts/figures.sh（PART = 段）
     base           base.py          ─→ Graph/build/base/            （図6 の元データ、tables.md）
-    allornothing1  allornothing.py  ─→ Graph/build/allornothing/    （base の出力を読む。tables.md）
+    allornothing1  allornothing.py  ─→ Graph/build/allornothing/    （base の出力を読む）
                    phase.py         ─→ Graph/build/allornothing/phase/
                    remedies.py      ─→ Graph/build/allornothing/remedies/
     allornothing2  rq2_fixed12.py   ─→ Graph/build/allornothing/fixed12/
                    partial.py --only probe_all ─→ Graph/build/allornothing/（図5）
-    partial1       partial.py       ─→ Graph/build/partial/         （部分報酬版、values.md）
+    partial1       partial.py       ─→ Graph/build/partial/         （部分報酬版）
     partial2       partial.py --only phase12,reset_diff
     collect        collect.sh ─→ Graph/paper_allornothing/, Graph/paper_partial/
 ```
@@ -111,11 +111,11 @@
 | ファイル | 内容 |
 |---|---|
 | `base.py` | 図表の土台。ほかの図のコードが、結果の読み込み（`load`、`load_sender`）、グリッドの場所（`runs`、`c75` など）、色、図の大きさ、相図（`phase_panel`、`draw_phase`）、信頼区間（`ci`）、RQ3 の幾何（`geometry`）をここから import する。RQ3 の幾何の試行ごとの値を `rq3_geometry_runs.json` に、表の数値を `tables.md` に書く |
-| `allornothing.py` | 全か無か版の図6（RQ3 幾何、`base.py` の json から描く）と RQ2 の表（`tables.md`） |
+| `allornothing.py` | 全か無か版の図6（RQ3 幾何、`base.py` の json から描く） |
 | `phase.py` | 図2 RQ1 相図（GRU・線形・直交の 3 パネル版と、Sender 5 種版）。レベル L4 = 既知の組み合わせのうち 2 通り以上に正解し（k = round(既知の正解率 × 学習の組み合わせ数) ≥ 2）、未知の正解率 > 1/n。各マスは 50 試行の累積多数決 |
 | `remedies.py` | 図3 RQ1 対策：Receiver reset（d = 0–3）と部分報酬。同じ (n, シード) で対にした差 |
 | `rq2_fixed12.py` | 図4 RQ2：学習 12 通り固定で n と K を変える（d = 0–4）。付録の RQ2 網羅率 75% 版と相図 12 通り版 |
-| `partial.py` | 部分報酬版の図すべて（相図、報酬と reset、RQ2、位置プローブ、幾何）と、全か無か版の図5 位置プローブ（`--only probe_all`）。数値は `values.md` |
+| `partial.py` | 部分報酬版の図すべて（相図、報酬と reset、RQ2、位置プローブ、幾何）と、全か無か版の図5 位置プローブ（`--only probe_all`） |
 
 ---
 

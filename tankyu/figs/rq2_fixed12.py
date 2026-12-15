@@ -11,13 +11,10 @@ import tankyu.figs.base as F
 import tankyu.figs.allornothing as V
 from tankyu.figs.base import maj
 from tankyu.figs.base import CM, GN, NS, ORDER, RC, S50, ci, pn, runs, sender_handles, vals
-from tankyu.figs.phase import level_1n
 
-JA = V.JA
 KS = (2, 3, 4)
 ND4 = (0, 1, 2, 3)
 DS = range(8)
-U12 = {n: n * n - 12 for n in NS}
 
 
 # 学習 12 通り固定で n を変える条件の結果ファイル
@@ -74,7 +71,6 @@ def fig2(name, halves, hfrac, out_dir):
                    handlelength=2.2, columnspacing=1.0)
         fig.savefig(f"{out_dir}/{name}.png", dpi=300, bbox_inches="tight", pad_inches=0.02)
         plt.close(fig)
-    F.out(f"  -> {name}.png")
 
 
 # 図4 RQ2 学習 12 通り固定
@@ -99,47 +95,6 @@ def rq2_main(out_dir, name="rq2_fixed12_main", halves=(FIX_N, FIX_K), nds=ND4, h
                    handlelength=2.2, columnspacing=1.0)
         fig.savefig(f"{out_dir}/{name}.png", dpi=300, bbox_inches="tight", pad_inches=0.02)
         plt.close(fig)
-    F.out(f"  -> {name}.png")
-
-
-# RQ2 の値の表
-def rq2_table(halves=(FIX_N, FIX_K), nds=ND4):
-    L = ["| 半分 | x | Sender | 指標 | " + " | ".join(f"d={d}" for d in nds) + " |", "|---|---|---|---|" + "---|" * len(nds)]
-    M = {}
-    for title, xs, src, _, _ in halves:
-        for x in xs:
-            for sn in ORDER:
-                D = [runs(src(x, sn, nd + 1)) for nd in nds]
-                for key in ("seen", "unseen"):
-                    cells = []
-                    for nd, r in zip(nds, D):
-                        m, h = ci(vals(r, key))
-                        M[(title, x, sn, key, nd)] = (m, h, len(r))
-                        cells.append(f"{m:.3f} ± {h:.3f}（{len(r)}）" if len(r) else "—")
-                    L.append(f"| {title} | {x} | {JA[sn]} | {'既知' if key == 'seen' else '未知'} | " + " | ".join(cells) + " |")
-    return L, M
-
-
-# n や K を増やしたときの変化の表
-def monotone(M, halves=(FIX_N, FIX_K), nds=ND4):
-    L = ["| 半分 | Sender | 指標 | d | x → 次の x | 平均 | 差 | 95% 区間が重なるか |", "|---|---|---|---|---|---|---|---|"]
-    cnt = {}
-    for title, xs, *_ in halves:
-        for key in ("seen", "unseen"):
-            for sn in ORDER:
-                for nd in nds:
-                    for a, b in zip(xs, xs[1:]):
-                        ma, ha, na = M[(title, a, sn, key, nd)]
-                        mb, hb, nb = M[(title, b, sn, key, nd)]
-                        tot = cnt.setdefault((title, key), [0, 0])
-                        if not (na and nb):
-                            continue
-                        tot[1] += 1
-                        if mb > ma + 1e-9:
-                            tot[0] += 1
-                            L.append(f"| {title} | {JA[sn]} | {'既知' if key == 'seen' else '未知'} | {nd} | {a} → {b} | "
-                                     f"{ma:.3f} → {mb:.3f} | +{mb - ma:.3f} | {'重なる' if mb - hb <= ma + ha else '重ならない'} |")
-    return L, cnt
 
 
 # 相図のレベル（学習 12 通り、L4 = 未知 > 1/n）
@@ -150,81 +105,31 @@ def level12(seen, unseen, n):
     return 1 if k == 0 else 2
 
 
-# 相図の各マスの値（12 通りと 75%）
-def phase_grid():
-    g12, g75, info = {}, {}, {}
+LEGEND12 = (((1, "L1  seen < 1/12"), (2, "L2  seen = 1/12"), (3, "L3  seen > 1/12"), (4, "L4  L3 + unseen > 1/n")))
+
+
+# 付録 相図の学習 12 通り版
+def phase(out_dir):
+    grid = {}
     for sn in ORDER:
         for n in NS:
             for nd in DS:
                 rs = list(runs(n_src(n, sn, nd + 1)).values())
-                r75 = list(runs(V.std20(sn, n, nd + 1)).values())
                 se, un = [r["seen"]["both"] for r in rs], [r["unseen"]["both"] for r in rs]
-                lv = [level12(a, b, n) for a, b in zip(se, un)]
-                g12[(sn, n, nd)] = (float(np.mean(se)) if rs else np.nan, float(np.mean(un)) if rs else np.nan,
-                                    maj(lv) if rs else 0)
-                g75[(sn, n, nd)] = maj([level_1n(r["seen"]["both"], r["unseen"]["both"], n) for r in r75])
-                info[(sn, n, nd)] = dict(N=len(rs), l4=sum(x == 4 for x in lv), k2=sum(x >= 3 for x in lv))
-    return g12, g75, info
+                grid[(sn, n, nd)] = (float(np.mean(se)) if rs else np.nan, float(np.mean(un)) if rs else np.nan,
+                                     maj([level12(a, b, n) for a, b in zip(se, un)]) if rs else 0)
+    F.draw_phase(grid, LEGEND12, out_dir, "rq1_phase_3_fixed12", "rq1_phase_all_fixed12")
 
 
-LEGEND12 = (((1, "L1  seen < 1/12"), (2, "L2  seen = 1/12"), (3, "L3  seen > 1/12"), (4, "L4  L3 + unseen > 1/n")))
-
-
-# 相図の 12 通り版
-def phase(out_dir):
-    g12, g75, info = phase_grid()
-    F.draw_phase(g12, LEGEND12, out_dir, "rq1_phase_3_fixed12", "rq1_phase_all_fixed12")
-    L = ["## 2. 相図（学習 12 通り固定）", "",
-         "各セル：段階（既知の平均 / 未知の平均、試行数）。段階は k = round(既知 × 12)、L4 は k ≥ 2 かつ 未知 > 1/n、"
-         "20 試行の累積多数決。網羅率 75% 版（rq1_phase_all_1n）から段階が変わったセルは「L3→**L4**」のように太字です。"
-         "n=4 は網羅率 75% と同じ設定（同じ試行）なので変わりません。", ""]
-    changed = []
-    for sn in ORDER:
-        L += [f"### {JA[sn]}", "", "| n | " + " | ".join(f"d={d}" for d in DS) + " |", "|---|" + "---|" * 8]
-        for n in NS:
-            cells = []
-            for d in DS:
-                se, un, lv = g12[(sn, n, d)]
-                a = g75[(sn, n, d)]
-                tag = f"L{lv}" if a == lv else f"L{a}→**L{lv}**"
-                if a != lv:
-                    changed.append((sn, n, d, a, lv, info[(sn, n, d)]["l4"]))
-                cells.append(f"{tag}（{se:.2f} / {un:.2f}、{info[(sn, n, d)]['N']}）")
-            L.append(f"| {n} | " + " | ".join(cells) + " |")
-        L.append("")
-    L += ["### 75% 版から段階が変わったセル", "", "| Sender | n | d | 75% 版 | 12 通り | L4 の試行（/20） |", "|---|---|---|---|---|---|"]
-    L += [f"| {JA[s]} | {n} | {d} | L{a} | L{b} | {l4} |" for s, n, d, a, b, l4 in changed] or ["| （なし） | | | | | |"]
-    L += ["", f"変わったセル：{len(changed)} 個。", "",
-          f"未知の組み合わせの数は n=4〜7 で {', '.join(str(U12[n]) for n in NS)} 通りです。", ""]
-    missing = [(k, v["N"]) for k, v in info.items() if v["N"] != 20]
-    if missing:
-        L += ["**試行数が 20 でないセル**：" + "、".join(f"{JA[s]} n={n} d={d}（{N}）" for (s, n, d), N in missing), ""]
-    return L
-
-
-# 入口：図4（d = 0–4）、付録の RQ2 網羅率 75% 版と相図 12 通り版、数値（values.md）
+# 入口：図4（d = 0–4）、付録の RQ2 網羅率 75% 版と相図 12 通り版
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out", default="Graph/build/allornothing/fixed12")
     a = p.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    nds = (0, 1, 2, 3, 4)
-    rq2_main(a.out, "rq2_fixed12_main_d04", nds=nds, hfrac=0.47)
+    rq2_main(a.out, "rq2_fixed12_main_d04", nds=(0, 1, 2, 3, 4), hfrac=0.47)
     fig2("rq2_cov75_appendix", [COV_N, COV_K], 0.50, a.out)
-    T, M = rq2_table(nds=nds)
-    mono, cnt = monotone(M, nds=nds)
-    md = ["# 学習 12 通り固定の図の数値", "",
-          "両者逐次（全か無か）、d=0–4。平均 ± 95% 信頼区間の半幅（t 分布）（試行数）。"
-          "作成：`tankyu/figs/rq2_fixed12.py`。", "",
-          "## 1. rq2_fixed12_main_d04 の各点", ""] + T + [""]
-    md += phase(a.out)
-    md += ["## 3. n・K が増えると正解率が上がる箇所", "",
-           "隣り合う x（n=4→5→6→7、K=2→3→4）で平均が上がった組をすべて並べました。"]
-    md += [f"- {t}・{'既知' if k == 'seen' else '未知'}：{c[0]} / {c[1]} 組で上がる" for (t, k), c in cnt.items()]
-    md += [""] + mono + [""]
-    open(f"{a.out}/values.md", "w").write("\n".join(md) + "\n")
-    open(f"{a.out}/values.txt", "w").write("\n".join(F.LOG) + "\n")
-    print("\n".join(md), flush=True)
+    phase(a.out)
 
 
 if __name__ == "__main__":

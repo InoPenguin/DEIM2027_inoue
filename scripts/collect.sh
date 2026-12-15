@@ -36,4 +36,3 @@ copy $P/rq1_reset_by_sender_part          $O/appendix/rq1_reset_by_sender
 copy $P/rq2_fixed12_n_part                $O/appendix/rq2_fixed12_n
 copy $P/rq2_fixed12_k_part                $O/appendix/rq2_fixed12_k
 copy $P/rq3_geometry_all_d_part           $O/appendix/rq3_geometry_all_d
-cp -p $P/values.md $O/values.md

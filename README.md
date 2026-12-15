@@ -44,6 +44,13 @@ Python 3.11 と `requirements.txt` の版（torch 2.10、numpy 1.26、scipy 1.12
 qsub -v GRID=c75_seq_d13:c75_seq_d4:c75_seq_d58:c75_seq_d58b scripts/train.sh
 ```
 
+1試行だけ動かす場合（`c75_seq_d13` の n=5・直交 Sender・ゲームの d=1・シード 1）：
+
+```sh
+python -m tankyu.toy.train --delay 1 --seed 1 --out results/toy/c75_seq_d13/covmp_n5k2N19_orth_nofb/delay1_seed1.json \
+  --n_attr 2 --n 5 --n_train 19 --sender orth --updates 10000 --eval_every 500 --save_models
+```
+
 - 1ジョブで 1 ノード、64 試行を並列に実行します。1試行は 2〜15 分です。
 - 終わった試行は飛ばします。ほかのジョブが実行中の試行も飛ばすので、同じグリッドに複数のジョブを投入できます。時間切れになったら、ログ（`LOG/train.<ジョブ>.<グリッド>.txt`）の最初の行が `0 runs` になるまで再投入してください。
 - 結果は `results/toy/<グリッド>/<条件>/delay{d}_seed{s}.json` に出ます。`--save_models` 付きのグリッドは、学習後のモデル（`.pt`）も出ます。
@@ -65,9 +72,9 @@ qsub -v PART=base scripts/figures.sh          # 1段ずつ（30 分の debug-g �
 | 段（PART） | 実行するコード | 出力 |
 |---|---|---|
 | `base` | `figs/base.py` | `Graph/build/base/`（図6 の元データ `rq3_geometry_runs.json` など） |
-| `allornothing1` | `figs/allornothing.py`、`phase.py`、`remedies.py` | `Graph/build/allornothing/`（`phase/`、`remedies/`、`tables.md`） |
+| `allornothing1` | `figs/allornothing.py`、`phase.py`、`remedies.py` | `Graph/build/allornothing/`（`phase/`、`remedies/`） |
 | `allornothing2` | `figs/rq2_fixed12.py`、`partial.py --only probe_all` | `Graph/build/allornothing/`（`fixed12/`、図5） |
-| `partial1` | `figs/partial.py` | `Graph/build/partial/`（`values.md`） |
+| `partial1` | `figs/partial.py` | `Graph/build/partial/` |
 | `partial2` | `figs/partial.py --only phase12,reset_diff` | 同上 |
 | `collect` | `collect.sh` | 下の 2 つのフォルダ |
 
@@ -76,7 +83,7 @@ qsub -v PART=base scripts/figures.sh          # 1段ずつ（30 分の debug-g �
 | フォルダ | 中身 |
 |---|---|
 | `Graph/paper_allornothing/` | 全か無か版：`main/`（本文の図2〜6）、`appendix/`（付録） |
-| `Graph/paper_partial/` | 部分報酬版：同じ構成、数値は `values.md` |
+| `Graph/paper_partial/` | 部分報酬版：同じ構成 |
 
 図は横幅 17 cm（2段組）または 8 cm（1段）、文字 9 pt です。PNG（300 dpi）だけを出します。
 

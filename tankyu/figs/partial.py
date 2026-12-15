@@ -10,18 +10,15 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
 import tankyu.figs.rq2_fixed12 as X
-import tankyu.figs.remedies as PR
 import tankyu.figs.base as F
 import tankyu.figs.allornothing as V
-from tankyu.figs.base import BSTYLE, LVCOL, load, load_sender, maj
+from tankyu.figs.base import load, load_sender, maj
 from tankyu.figs.base import CM, COLOR, GN, LABEL, LS, MARKER, NS, ORDER, RC, S10, S50, c75, ci, pn, runs, vals
-from tankyu.figs.phase import NR, level_1n
+from tankyu.figs.phase import LEGEND, level_1n
 
-JA = V.JA
 DS = tuple(range(8))
 ND4 = (0, 1, 2, 3)
 OUT = None
-MD = []
 
 
 # 部分報酬・両者逐次の結果ファイル
@@ -53,110 +50,45 @@ def save(fig, name):
     print(f"  -> {name}.png", flush=True)
 
 
-# 表の1マス（平均 ± 区間（試行数））
-def cell(m, h, N):
-    return f"{m:.3f} ± {h:.3f}（{N}）" if N else "—（0）"
-
-
-# 図2 相図（部分報酬）
-def phase():
-    grid, cnt = {}, {}
-    for sn in ORDER:
-        for n in NS:
-            for nd in DS:
-                rs = list(runs(part(sn, n, nd + 1)).values())
-                se, un = [r["seen"]["both"] for r in rs], [r["unseen"]["both"] for r in rs]
-                lv = [level_1n(a, b, n) for a, b in zip(se, un)]
-                grid[(sn, n, nd)] = (float(np.mean(se)), float(np.mean(un)), maj(lv))
-                cnt[(sn, n, nd)] = (len(rs), sum(x == 4 for x in lv))
-    labels = ((1, "L1  seen < 1/C"), (2, "L2  seen = 1/C"), (3, "L3  seen > 1/C"), (4, "L4  L3 + unseen > 1/n"))
-    F.draw_phase(grid, labels, OUT, "rq1_phase_3_1n_part", "rq1_phase_all_1n_part")
-    MD.extend(["## 1. 相図（部分報酬、L4 = k ≥ 2 かつ 未知 > 1/n）", "",
-               "セル：段階（既知 / 未知の平均、L4 の試行数 / 試行数）。k = round(既知 × C)、C = 12 / 19 / 27 / 37。"
-               f"{NR} 試行の累積多数決。", ""])
-    phase_table(grid, cnt)
-
-
-# 相図の値の表
-def phase_table(grid, cnt, ref=None):
-    for sn in ORDER:
-        MD.extend([f"### {JA[sn]}", "", "| n | " + " | ".join(f"d={d}" for d in DS) + " |", "|---|" + "---|" * 8])
-        for n in NS:
-            cells = []
-            for d in DS:
-                se, un, lv = grid[(sn, n, d)]
-                tag = f"L{lv}" if ref is None or ref[(sn, n, d)] == lv else f"L{ref[(sn, n, d)]}→**L{lv}**"
-                cells.append(f"{tag}（{se:.2f} / {un:.2f}、{cnt[(sn, n, d)][1]}/{cnt[(sn, n, d)][0]}）")
-            MD.append(f"| {n} | " + " | ".join(cells) + " |")
-        MD.append("")
-    bad = [(k, v[0]) for k, v in cnt.items() if v[0] != NR]
-    if bad:
-        MD.extend([f"**試行数が {NR} でないセル**：" + "、".join(f"{JA[s]} n={n} d={d}（{N}）" for (s, n, d), N in bad), ""])
-
 
 # 相図の各マスの値
 def phase_cells(src, level):
-    grid, cnt = {}, {}
+    grid = {}
     for sn in ORDER:
         for n in NS:
             for nd in DS:
                 rs = list(runs(src(n, sn, nd + 1)).values())
                 se, un = [r["seen"]["both"] for r in rs], [r["unseen"]["both"] for r in rs]
-                lv = [level(a, b, n) for a, b in zip(se, un)]
                 grid[(sn, n, nd)] = (float(np.mean(se)) if rs else np.nan, float(np.mean(un)) if rs else np.nan,
-                                     maj(lv) if rs else 0)
-                cnt[(sn, n, nd)] = (len(rs), sum(x == 4 for x in lv))
-    return grid, cnt
+                                     maj([level(a, b, n) for a, b in zip(se, un)]) if rs else 0)
+    return grid
 
 
-# 相図の学習 12 通り版（部分報酬）
+# 図2 相図（部分報酬）
+def phase():
+    F.draw_phase(phase_cells(lambda n, sn, gd: part(sn, n, gd), level_1n), LEGEND, OUT,
+                 "rq1_phase_3_1n_part", "rq1_phase_all_1n_part")
+
+
+# 付録 相図の学習 12 通り版（部分報酬）
 def phase12():
-    g12, c12 = phase_cells(n_src, X.level12)
-    g75, _ = phase_cells(lambda n, sn, gd: part(sn, n, gd), level_1n)
-    F.draw_phase(g12, X.LEGEND12, OUT, "rq1_phase_3_fixed12_part", "rq1_phase_all_fixed12_part")
-    MD.extend(["## 1b. 相図（部分報酬、学習 12 通り固定、C = 12）", "",
-               "セル：段階（既知 / 未知の平均、L4 の試行数 / 試行数）。k = round(既知 × 12)、L4 は k ≥ 2 かつ 未知 > 1/n、"
-               f"{NR} 試行の累積多数決。部分報酬・網羅率 75% 版（rq1_phase_all_1n_part）から段階が変わったセルは"
-               "「L3→**L4**」。n=4 は 75% と同じ試行。", ""])
-    phase_table(g12, c12, {k: v[2] for k, v in g75.items()})
-    ch = [(k, g75[k][2], v[2]) for k, v in g12.items() if g75[k][2] != v[2]]
-    MD.extend([f"75% 版から段階が変わったセル：{len(ch)} 個（"
-               + "、".join(f"{JA[s]} n={n} d={d} L{a}→L{b}" for (s, n, d), a, b in ch) + "）", ""])
+    F.draw_phase(phase_cells(n_src, X.level12), X.LEGEND12, OUT, "rq1_phase_3_fixed12_part", "rq1_phase_all_fixed12_part")
 
 
-# 図3 全か無か vs 部分報酬、Receiver reset の有無
+# 図3 部分報酬のもとでの Receiver reset
 def reward_reset():
-    T = ["## 2. Receiver reset（部分報酬、rq1_reward_reset_part）", "",
-         "n=4〜7 をまとめた平均 ± 95% 信頼区間の半幅（t 分布）（試行数）。図の右は部分報酬での reset の有無。", "",
-         "### 参考：全か無か vs 部分報酬（図なし）", "",
-         "| Sender | 報酬 | 指標 | " + " | ".join(f"d={d}" for d in DS) + " |", "|---|---|---|" + "---|" * 8]
-    short = []
-    for sn in ORDER:
-        for src, solid, lab in ((allr, False, "全か無か"), (part, True, "部分報酬")):
-            D = [pooled(src, sn, nd) for nd in DS]
-            short += [(sn, nd, len(r)) for nd, r in zip(DS, D) if not solid and len(r) < 4 * NR]
-            for key in ("seen", "unseen"):
-                mh = [ci(vals(r, key)) for r in D]
-                T.append(f"| {JA[sn]} | {lab} | {'既知' if key == 'seen' else '未知'} | "
-                         + " | ".join(cell(m, h, len(r)) for (m, h), r in zip(mh, D)) + " |")
-    T += ["", f"全か無かで試行数が {4 * NR} に満たない点：" + ("、".join(f"{JA[s]} d={d}（{N}）" for s, d, N in short)
-                                                if short else f"なし（d=4〜7 もすべて {4 * NR} 試行）"), "",
-          "### 図：部分報酬のもとでの Receiver reset", "",
-          "| Sender | reset | 指標 | " + " | ".join(f"d={d}" for d in ND4) + " |", "|---|---|---|" + "---|" * 4]
     with plt.rc_context(RC):
         w = 10 * CM
         fig, Rr = plt.subplots(2, 1, figsize=(w, w * 0.95), sharex=True)
         for k, sn in enumerate(ORDER):
             off = (k - 2) * 0.05
-            for src, solid, lab in ((part, False, "なし"), (part_rr, True, "あり")):
+            for src, solid in ((part, False), (part_rr, True)):
                 D = [pooled(src, sn, nd) for nd in ND4]
                 for i, key in enumerate(("seen", "unseen")):
                     mh = [ci(vals(r, key)) for r in D]
                     Rr[i].errorbar(np.array(ND4) + off, [m for m, _ in mh], [h for _, h in mh], color=COLOR[sn],
                                    marker=MARKER[sn], ms=3.2, lw=1.2, ls="-" if solid else "--", capsize=1.3,
                                    elinewidth=0.6, mfc=COLOR[sn] if solid else "white")
-                    T.append(f"| {JA[sn]} | {lab} | {'既知' if key == 'seen' else '未知'} | "
-                             + " | ".join(cell(m, h, len(r)) for (m, h), r in zip(mh, D)) + " |")
         for i in (0, 1):
             F.style_ax(Rr[i])
             Rr[i].set_xticks(ND4)
@@ -172,15 +104,15 @@ def reward_reset():
         fig.legend(handles=hs, loc="lower center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 0.0),
                    handlelength=2.0, columnspacing=0.9)
         save(fig, "rq1_reward_reset_part")
-    MD.extend(T + [""])
 
 
-# Receiver reset の効果（対の差）
+# 同じ (n, シード) どうしの差
+def paired(a, b, f):
+    return np.array([f(a[k]) - f(b[k]) for k in sorted(set(a) & set(b))])
+
+
+# 付録 Receiver reset の効果（同じ (n, シード) どうしの差）
 def reset_diff():
-    T = ["## 2b. Receiver reset の差分（部分報酬、rq1_reset_diff_part / rq1_reset_by_sender_part）", "",
-         "Δ = reset あり − なし。同じ (n, シード) の対の差（同じシード = 同じ 75% 分割）、n=4〜7 をまとめる。"
-         "平均 [95% 区間]（対の数）、† = 区間が 0 をまたぐ。", "",
-         "| Sender | 指標 | " + " | ".join(f"d={d}" for d in ND4) + " |", "|---|---|" + "---|" * 4]
     P = {(sn, src.__name__, nd): pooled(src, sn, nd) for sn in ORDER for src in (part, part_rr) for nd in ND4}
     with plt.rc_context(RC):
         w = 10 * CM
@@ -188,11 +120,10 @@ def reset_diff():
         for k, sn in enumerate(ORDER):
             off = (k - 2) * 0.06
             for i, key in enumerate(("seen", "unseen")):
-                ds = [PR.paired(P[(sn, "part_rr", nd)], P[(sn, "part", nd)], lambda r: r[key]["both"]) for nd in ND4]
+                ds = [paired(P[(sn, "part_rr", nd)], P[(sn, "part", nd)], lambda r: r[key]["both"]) for nd in ND4]
                 mh = [ci(d) for d in ds]
                 ax2[i].errorbar(np.array(ND4) + off, [m for m, _ in mh], [h for _, h in mh], color=COLOR[sn],
                                 marker=MARKER[sn], ms=3.2, lw=1.2, ls=LS.get(sn, "-"), capsize=1.3, elinewidth=0.6)
-                T.append(f"| {JA[sn]} | {'既知' if key == 'seen' else '未知'} | " + " | ".join(PR.fmt(d) for d in ds) + " |")
         for i, lab in enumerate(("Δ seen accuracy\n(reset − no reset)", "Δ unseen accuracy\n(reset − no reset)")):
             ax2[i].axhline(0, color="black", lw=0.8)
             ax2[i].grid(alpha=0.3)
@@ -230,7 +161,6 @@ def reset_diff():
         fig.tight_layout(rect=(0, 0.07, 1, 1), h_pad=0.4, w_pad=0.3)
         fig.legend(handles=hs, loc="lower center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 0.0))
         save(fig, "rq1_reset_by_sender_part")
-    MD.extend(T + [""])
 
 
 # 学習 12 通り固定で n を変える条件の結果ファイル（部分報酬）
@@ -255,17 +185,10 @@ FIX_K = ("attributes K", X.KS, k_src, [4.0 ** -K for K in X.KS], X.FIX_K[4])
 
 
 # 図4 RQ2（部分報酬）
-def rq2(nds=ND5, tag=""):
-    X.rq2_main(OUT, f"rq2_fixed12_main_part{tag}", (FIX_N, FIX_K), nds, 0.47)
-    X.rq2_main(OUT, f"rq2_fixed12_n_part{tag}", (FIX_N,), nds, 0.50)
-    X.rq2_main(OUT, f"rq2_fixed12_k_part{tag}", (FIX_K,), nds, 0.50)
-    T, M = X.rq2_table((FIX_N, FIX_K), nds)
-    mono, cnt = X.monotone(M, (FIX_N, FIX_K), nds)
-    MD.extend([f"## 3. RQ2：学習 12 通り固定、部分報酬、d=0〜{nds[-1]}（rq2_fixed12_main_part{tag} / _n_part{tag} / "
-               f"_k_part{tag}）", "",
-               "平均 ± 95% 信頼区間の半幅（試行数）。", ""] + T + ["", "### n・K が増えると正解率が上がる箇所", ""]
-              + [f"- {t}・{'既知' if k == 'seen' else '未知'}：{c[0]} / {c[1]} 組で上がる" for (t, k), c in cnt.items()]
-              + [""] + mono + [""])
+def rq2():
+    X.rq2_main(OUT, "rq2_fixed12_main_part", (FIX_N, FIX_K), ND5, 0.47)
+    X.rq2_main(OUT, "rq2_fixed12_n_part", (FIX_N,), ND5, 0.50)
+    X.rq2_main(OUT, "rq2_fixed12_k_part", (FIX_K,), ND5, 0.50)
 
 
 # 成功試行（既知 ≥ 0.9）だけを集める
@@ -274,11 +197,7 @@ def succeeded(sn, nd=0, src=None):
 
 
 # 図5 位置プローブと交互作用率
-def probe(src=None, name="rq3_probe_seq_part", rw="部分報酬"):
-    T = [f"## 4. 位置プローブと交互作用率（{name}）", "",
-         f"両者逐次、{rw}、d=0、n=4〜7 をまとめて、成功試行（既知 ≥ 0.9）。平均 ± 95% 信頼区間の半幅。"
-         f"成功試行が {V.FEW} 未満の棒はハッチング。", "",
-         "| Sender | 成功 / 試行 | 素材の位置プローブ（未知） | ゴールの位置プローブ（未知） | 交互作用率 |", "|---|---|---|---|---|"]
+def probe(src=None, name="rq3_probe_seq_part"):
     with plt.rc_context(RC):
         fig, axes = plt.subplots(1, 3, figsize=(17 * CM, 17 * CM * 0.34), sharey=True)
         few = False
@@ -301,19 +220,11 @@ def probe(src=None, name="rq3_probe_seq_part", rw="部分報酬"):
             hs = [Patch(facecolor="white", edgecolor="#444444", hatch="////", lw=0.6, label=f"< {V.FEW} succeeded runs")]
             fig.legend(handles=hs, loc="lower center", frameon=False, bbox_to_anchor=(0.5, 0.0), fontsize=8)
         save(fig, name)
-    for sn in ORDER:
-        ok = list(succeeded(sn, src=src).values())
-        cells = []
-        for _, f in V.METS:
-            v = [f(r) for r in ok]
-            cells.append(cell(*ci(v), len(v)) if len(v) > 1 else (f"{v[0]:.3f}（1）" if v else "—（0）"))
-        T.append(f"| {JA[sn]} | {len(ok)} / {4 * NR} | " + " | ".join(cells) + " |")
-    MD.extend(T + [""])
 
 
-# RQ3 幾何の試行ごとの値（部分報酬のモデルから計算）
+# RQ3 幾何の試行ごとの値（部分報酬の成功試行のモデルから計算）
 def geometry_runs():
-    R, miss = [], []
+    R = []
     for sn in F.GEO_S:
         for n in (4, 5):
             for nd in ND4:
@@ -321,17 +232,14 @@ def geometry_runs():
                     r = load(p)
                     if r is None or r["seen"]["both"] < 0.9:
                         continue
-                    if not os.path.exists(p[:-5] + ".pt"):
-                        miss.append(p)
-                        continue
                     g = F.geometry(load_sender(p[:-5] + ".pt"), n, 2 * (nd + 1))
                     R.append(dict(sender=sn, n=n, nd=nd, seed=s, unseen=r["unseen"]["both"], **g))
-    return R, miss, F.RANDOM_COS
+    return R
 
 
 # 図6 RQ3 幾何（部分報酬）
 def geometry():
-    R, miss, rcos = geometry_runs()
+    R, rcos = geometry_runs(), F.RANDOM_COS
     nmin = {nd: min(sum(r["sender"] == sn and r["nd"] == nd for r in R) for sn in F.GEO_S) for nd in ND4}
     main_d = 3 if nmin[3] >= 3 else 2
     rnd = Line2D([], [], color="#444444", ls=":", lw=0.9, label="random directions")
@@ -355,54 +263,11 @@ def geometry():
         axes[1, 0].set_ylabel("norm")
         F.legend_below(fig, F.sender_handles(F.GEO_S) + [rnd], 4, 0.07)
         save(fig, "rq3_geometry_all_d_part")
-    T = ["## 5. 幾何（部分報酬の成功試行で再計算、rq3_geometry_part / rq3_geometry_all_d_part）", "",
-         f"両者逐次、n=4, 5、成功試行（既知 ≥ 0.9）の保存モデルから計算。本文用の図は d={main_d}"
-         f"（d=3 の成功試行が最も少ない Sender で {nmin[3]} 試行{'、3 未満なので d=2' if main_d == 2 else ''}）。"
-         f"|cos| は試行の平均 ± SD、ノルムは試行の幾何平均。点線 = {rcos:.4f}（64 次元の独立な一様ランダム方向）。"
-         + (f"モデルがなく除いた試行：{len(miss)}" if miss else ""), "",
-         "### 成功試行の数（n=4 / n=5）", "", "| Sender | " + " | ".join(f"d={d}" for d in ND4) + " |", "|---|" + "---|" * 4]
-    for sn in F.GEO_S:
-        T.append(f"| {JA[sn]} | " + " | ".join(
-            f"{sum(r['sender'] == sn and r['nd'] == d for r in R)}（{sum(r['sender'] == sn and r['nd'] == d and r['n'] == 4 for r in R)}"
-            f" / {sum(r['sender'] == sn and r['nd'] == d and r['n'] == 5 for r in R)}）" for d in ND4) + " |")
-    for nd in ND4:
-        T += ["", f"### d={nd}（時刻 t = 0〜{2 * (nd + 1) - 1}）", "", "| Sender | 指標 | 各時刻 |", "|---|---|---|"]
-        for sn in F.GEO_S:
-            rs = [r for r in R if r["sender"] == sn and r["nd"] == nd]
-            if not rs:
-                T.append(f"| {JA[sn]} | — | 成功試行なし |")
-                continue
-            cos = np.array([r["cos"] for r in rs])
-            nrm = np.array([(np.array(r["norm_ing"]) + np.array(r["norm_goal"])) / 2 for r in rs])
-            sd = cos.std(0, ddof=1) if len(rs) > 1 else np.zeros(cos.shape[1])
-            T.append(f"| {JA[sn]} | |cos| | " + " ".join(f"{m:.3f}±{s:.3f}" for m, s in zip(cos.mean(0), sd)) + " |")
-            T.append(f"| {JA[sn]} | ノルム（幾何平均） | " + " ".join(f"{v:.2f}" for v in 10 ** np.log10(nrm).mean(0)) + " |")
-    MD.extend(T + [""])
 
 
-# 表：Sender どうしの対の差
-def paired():
-    T = ["## 6. シードごとに対にした差（部分報酬、網羅率 75%、n=4〜7）", "",
-         "対 = 同じ (n, シード)。平均の差 [95% 信頼区間]（対の数）、t 分布。**†** = 区間が 0 をまたぐ。", ""]
-    pairs = (("orth", "linear"), ("orth", "spec"), ("linear", "gru1"))
-    for key, f in (("未知", PR.unseen), ("既知", PR.seen)):
-        T += [f"### {key}の正解率", "", "| 差 | " + " | ".join(f"d={d}" for d in DS) + " |", "|---|" + "---|" * 8]
-        for a, b in pairs:
-            T.append(f"| {JA[a]} − {JA[b]} | " + " | ".join(
-                PR.fmt(PR.paired(pooled(part, a, nd), pooled(part, b, nd), f)) for nd in DS) + " |")
-        T.append("")
-    goal = lambda r: F.probe_of(r, "goal")
-    A, B = succeeded("orth"), succeeded("linear")
-    T += ["### ゴールの位置プローブ（未知）：d=0 の成功試行、直交 − 線形", "",
-          "| 対にした差（両方とも成功した (n, シード)） | 対にしない差（Welch、試行数は 直交 / 線形） |", "|---|---|",
-          f"| {PR.fmt(PR.paired(A, B, goal))} | {PR.welch([goal(r) for r in A.values()], [goal(r) for r in B.values()])} |", ""]
-    MD.extend(T)
-
-
-PARTS = {"phase": phase, "reset": reward_reset, "rq2": rq2, "probe": probe, "geometry": geometry, "paired": paired,
-         "phase12": phase12, "reset_diff": reset_diff,
-         "probe_all": lambda: probe(allr, "rq3_probe_seq", "全か無か")}
-DEFAULT = [k for k in PARTS if k not in ("phase12", "reset_diff", "probe_all")]
+PARTS = {"phase": phase, "reset": reward_reset, "rq2": rq2, "probe": probe, "geometry": geometry,
+         "phase12": phase12, "reset_diff": reset_diff, "probe_all": lambda: probe(allr, "rq3_probe_seq")}
+DEFAULT = ["phase", "reset", "rq2", "probe", "geometry"]
 
 
 # 入口（--only で描く図を選ぶ）
@@ -410,19 +275,12 @@ def main():
     global OUT
     p = argparse.ArgumentParser()
     p.add_argument("--out", default="Graph/build/partial")
-    p.add_argument("--only", default="", help="comma or colon separated: " + ",".join(PARTS))
+    p.add_argument("--only", default="", help="comma separated: " + ",".join(PARTS))
     a = p.parse_args()
     OUT = a.out
     os.makedirs(OUT, exist_ok=True)
-    only = [k for k in a.only.replace(":", ",").split(",") if k] or DEFAULT
-    MD.extend(["# 部分報酬版の図の数値", "",
-               "学習は部分報酬（R = 正しい属性の数 / K）、評価はすべての属性が正しい割合。両者逐次、K=2、網羅率 75%"
-               f"（RQ2 以外）、シード 1〜{NR}。作成：`tankyu/figs/partial.py`。", ""])
-    for k in only:
+    for k in [k for k in a.only.split(",") if k] or DEFAULT:
         PARTS[k]()
-    name = "values" + ("" if only == DEFAULT else "_" + "_".join(only))
-    open(f"{OUT}/{name}.md", "w").write("\n".join(MD) + "\n")
-    print("\n".join(MD), flush=True)
 
 
 if __name__ == "__main__":

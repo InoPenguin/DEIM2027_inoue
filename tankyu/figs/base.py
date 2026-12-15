@@ -35,7 +35,6 @@ CHANCE = float(np.mean([1 / n ** 2 for n in NS]))
 CM = 1 / 2.54
 RC = {"font.size": 9, "axes.titlesize": 9, "axes.labelsize": 9, "xtick.labelsize": 9, "ytick.labelsize": 9,
       "legend.fontsize": 9, "font.family": "DejaVu Sans"}
-LOG = []
 
 
 # json を読む（無ければ None）
@@ -60,12 +59,6 @@ def maj(lv):
         if np.mean(np.array(lv) >= X) >= .5:
             L = X
     return L
-
-
-# ログに出力（values.txt に残す）
-def out(s=""):
-    print(s)
-    LOG.append(s)
 
 
 # グリッド・条件・ゲームの d・シードから結果ファイルの場所
@@ -238,8 +231,6 @@ def rq2_lines(axes, xs, src_of, chance, xl, xlabel, tag, nds=(0, 1, 2)):
     for j, nd in enumerate(nds):
         for k, sn in enumerate(ORDER):
             D = [runs(src_of(x, sn, nd + 1)) for x in xs]
-            out(f"  {tag} d={nd} {sn:6s} " + " | ".join(f"{x}: {vals(r, 'seen').mean():.3f}/{vals(r, 'unseen').mean():.3f}"
-                                                   f" ({len(r)})" for x, r in zip(xs, D)))
             off = (k - 2) * 0.05
             for i, key in enumerate(("seen", "unseen")):
                 mh = [ci(vals(r, key)) for r in D]
@@ -300,7 +291,6 @@ def geo_panel(axc, axn, R, nd, rcos):
     for sn in GEO_S:
         rs = [r for r in R if r["sender"] == sn and r["nd"] == nd]
         if not rs:
-            out(f"  d={nd} {sn:6s} runs 0")
             continue
         cos = np.array([r["cos"] for r in rs])
         nrm = np.array([(np.array(r["norm_ing"]) + np.array(r["norm_goal"])) / 2 for r in rs])
@@ -312,9 +302,6 @@ def geo_panel(axc, axn, R, nd, rcos):
         gm, gs = lg.mean(0), lg.std(0, ddof=1) if len(rs) > 1 else np.zeros(len(ts))
         axn.fill_between(ts, 10 ** (gm - gs), 10 ** (gm + gs), color=COLOR[sn], alpha=0.18, lw=0)
         axn.plot(ts, 10 ** gm, color=COLOR[sn], marker=MARKER[sn], ms=3.5, lw=1.3)
-        out(f"  d={nd} {sn:6s} runs {len(rs):2d} (n=4/5: {sum(r['n'] == 4 for r in rs)}/{sum(r['n'] == 5 for r in rs)}, "
-            f"seeds {sorted({r['seed'] for r in rs})}) |cos| " + " ".join(f"{v:.3f}" for v in m)
-            + " | norm (geometric mean) " + " ".join(f"{v:.2f}" for v in 10 ** gm))
     for ax in (axc, axn):
         if ts is not None:
             ax.set_xticks(ts)
@@ -327,10 +314,7 @@ def geo_panel(axc, axn, R, nd, rcos):
 
 # 図6 の元データ：RQ3 幾何の試行ごとの値を rq3_geometry_runs.json に書く（図は allornothing.py が描く）
 def rq3_geometry():
-    out("\n" + "=" * 100)
-    out("rq3_geometry_runs.json: succeeded runs (seen >= .9), n = 4, 5, seeds 1-50, saved models of the c75 runs")
     R, miss, _ = geometry_runs()
-    out(f"  runs with a model {len(R)}; succeeded runs without a model {len(miss)}")
     json.dump(R, open(f"{OUT}/rq3_geometry_runs.json", "w"))
 
 
@@ -434,7 +418,6 @@ def tables():
             by = "/".join(str(sum(x[0] == n for x in ok)) for n in NS)
             T.append(f"| {nd} | {JA[sn]} | {len(ok)}（{by}） | {struct_row([r for _, r in ok])} |")
     open(f"{OUT}/tables.md", "w").write("\n".join(T) + "\n")
-    out("  -> tables.md")
 
 
 # 入口（--only で作るものを選ぶ）
@@ -454,7 +437,6 @@ def main():
         rq3_geometry()
     if want("tables"):
         tables()
-    open(f"{OUT}/values{'_' + '_'.join(sorted(only)) if only else ''}.txt", "w").write("\n".join(LOG) + "\n")
 
 
 if __name__ == "__main__":

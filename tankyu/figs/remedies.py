@@ -6,63 +6,21 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-import scipy.stats as st
 from matplotlib.lines import Line2D
 
 import tankyu.figs.base as F
-import tankyu.figs.allornothing as V
 from tankyu.figs.base import CM, COLOR, LABEL, LS, MARKER, NS, ORDER, RC, ci, cond, pooled, std, runs, vals
 
-JA = V.JA
 ND = (0, 1, 2, 3)
 
 
-# Sender・d ごとに n = 4–7 をまとめて読む（両者逐次）
+# Sender・d ごとに n = 4–7 をまとめて読む（両者逐次、reset=True なら Receiver reset あり）
 def P(sn, nd, reset=False):
     return pooled(lambda n: cond(sn, n, nd + 1, reset=reset))
 
 
-# 同じ (n, シード) どうしの差
-def paired(a, b, f):
-    keys = sorted(set(a) & set(b))
-    d = np.array([f(a[k]) - f(b[k]) for k in keys])
-    return d
-
-
-# 差の平均と 95% 区間の表示
-def fmt(d):
-    if len(d) == 0:
-        return "–（0）"
-    m, h = ci(d)
-    lo, hi = m - h, m + h
-    mark = " †" if lo <= 0 <= hi else ""
-    return f"{m:+.3f} [{lo:+.3f}, {hi:+.3f}]（{len(d)}）{mark}"
-
-
-# Welch の t 検定
-def welch(x, y):
-    x, y = np.asarray(x, float), np.asarray(y, float)
-    if len(x) < 2 or len(y) < 2:
-        return "–"
-    vx, vy = x.var(ddof=1) / len(x), y.var(ddof=1) / len(y)
-    m = x.mean() - y.mean()
-    se = np.sqrt(vx + vy)
-    if se == 0:
-        return f"{m:+.3f} [{m:+.3f}, {m:+.3f}]（{len(x)} / {len(y)}）" + (" †" if m == 0 else "")
-    df = (vx + vy) ** 2 / (vx ** 2 / (len(x) - 1) + vy ** 2 / (len(y) - 1))
-    h = st.t.ppf(0.975, df) * se
-    return f"{m:+.3f} [{m - h:+.3f}, {m + h:+.3f}]（{len(x)} / {len(y)}）" + (" †" if m - h <= 0 <= m + h else "")
-
-
-unseen = lambda r: r["unseen"]["both"]
-seen = lambda r: r["seen"]["both"]
-
-
 # 図3 RQ1 対策（Receiver reset と部分報酬）
 def remedies_v2(out_dir):
-    T = ["## rq1_remedies_v2 の各点", "",
-         "左：Receiver reset（両者逐次、n=4〜7 をまとめて）。平均 ± 95% 信頼区間の半幅（試行数）。", "",
-         "| Sender | reset | 指標 | " + " | ".join(f"d={d}" for d in ND) + " |", "|---|---|---|" + "---|" * 4]
     xs_r = list(range(8))
     with plt.rc_context(RC):
         fig = plt.figure(figsize=(17 * CM, 17 * CM * 0.50))
@@ -80,10 +38,6 @@ def remedies_v2(out_dir):
                     Lf[i].errorbar(np.array(ND) + off, [m for m, _ in mh], [h for _, h in mh], color=COLOR[sn],
                                    marker=MARKER[sn], ms=3.5, lw=1.3, ls="-" if rst else "--", capsize=1.5,
                                    elinewidth=0.7, mfc=COLOR[sn] if rst else "white")
-                    T.append(f"| {JA[sn]} | {'あり' if rst else 'なし'} | {'既知' if key == 'seen' else '未知'} | "
-                             + " | ".join(f"{m:.3f} ± {h:.3f}（{len(r)}）" for (m, h), r in zip(mh, D)) + " |")
-        T += ["", "右：部分報酬（両者逐次、n=4〜7 をまとめて）。今の rq1_remedies の右と同じ。", "",
-              "| Sender | 報酬 | 指標 | " + " | ".join(f"d={d}" for d in xs_r) + " |", "|---|---|---|" + "---|" * 8]
         for sn in ("gru", "orth"):
             for rew in ("all", "partial"):
                 D = [{(n, s): r for n in NS for s, r in runs(std(sn, n, nd + 1, reward=rew)).items()} for nd in xs_r]
@@ -93,9 +47,6 @@ def remedies_v2(out_dir):
                     Rr[i].errorbar(np.array(xs_r) + off, [m for m, _ in mh], [h for _, h in mh], color=COLOR[sn],
                                    marker=MARKER[sn], ms=3.5, lw=1.3, ls="-" if rew == "partial" else "--",
                                    capsize=1.5, elinewidth=0.7, mfc=COLOR[sn] if rew == "partial" else "white")
-                    T.append(f"| {JA[sn]} | {'部分報酬' if rew == 'partial' else '全か無か'} | "
-                             f"{'既知' if key == 'seen' else '未知'} | "
-                             + " | ".join(f"{m:.3f} ± {h:.3f}（{len(r)}）" for (m, h), r in zip(mh, D)) + " |")
         for axs, xs in ((Lf, ND), (Rr, xs_r)):
             for i in (0, 1):
                 F.style_ax(axs[i])
@@ -120,31 +71,6 @@ def remedies_v2(out_dir):
         fig.subplots_adjust(left=0.08, right=0.99, top=0.93, bottom=0.25)
         fig.savefig(f"{out_dir}/rq1_remedies_v2.png", dpi=300, bbox_inches="tight", pad_inches=0.02)
         plt.close(fig)
-    return T + [""]
-
-
-# 表：Sender どうしの対の差
-def tables():
-    L = ["## 1. 未知の正解率：Sender どうしの差（両者逐次、網羅率 75%、n=4〜7 をまとめて）", "",
-         "| 差 | " + " | ".join(f"d={d}" for d in ND) + " |", "|---|" + "---|" * 4]
-    for a, b in (("orth", "linear"), ("orth", "spec"), ("linear", "gru1"), ("gru1", "gru")):
-        L.append(f"| {JA[a]} − {JA[b]} | " + " | ".join(fmt(paired(P(a, nd), P(b, nd), unseen)) for nd in ND) + " |")
-    goal = lambda r: F.probe_of(r, "goal")
-    L += ["", "## 2. 位置プローブ（ゴール、未知）：d=0、両者逐次、学習に成功した試行（既知 ≥ 0.9）", "",
-          "対：両方とも成功した (n, シード)。2 群：それぞれ成功した試行すべて（Welch の t、試行数は 前 / 後）。", "",
-          "| 差 | 対にした差 | 2 群の差 |", "|---|---|---|"]
-    for a, b in (("orth", "linear"), ("orth", "spec")):
-        A = {k: r for k, r in P(a, 0).items() if seen(r) >= .9}
-        B = {k: r for k, r in P(b, 0).items() if seen(r) >= .9}
-        L.append(f"| {JA[a]} − {JA[b]} | {fmt(paired(A, B, goal))} | "
-                 f"{welch([goal(r) for r in A.values()], [goal(r) for r in B.values()])} |")
-    L += ["", "## 3. Receiver reset の効果：reset あり − reset なし（両者逐次、n=4〜7 をまとめて）", ""]
-    for key, f in (("未知", unseen), ("既知", seen)):
-        L += [f"### {key}の正解率", "", "| Sender | " + " | ".join(f"d={d}" for d in ND) + " |", "|---|" + "---|" * 4]
-        for sn in ORDER:
-            L.append(f"| {JA[sn]} | " + " | ".join(fmt(paired(P(sn, nd, True), P(sn, nd), f)) for nd in ND) + " |")
-        L.append("")
-    return L
 
 
 # 入口
@@ -153,15 +79,7 @@ def main():
     p.add_argument("--out", default="Graph/build/allornothing/remedies")
     a = p.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    md = ["# シードごとに対にした差と、Receiver reset", "",
-          "両者逐次、網羅率 75%（K=2、n=4〜7、学習 12 / 19 / 27 / 37 通り）、シード 1〜50。"
-          "対 = 同じ (n, シード)。同じシードなら学習と評価の分け方が同じです。値は「平均の差 [95% 信頼区間]（対の数）」、"
-          "t 分布。**†** = 信頼区間が 0 をまたぐ。作成：`tankyu/figs/remedies.py`。", "",
-          "Receiver reset は c75_rr_seq（ゲームの d 1〜4）、reset なしは c75_seq_d13 / c75_seq_d4。", ""]
-    md += tables()
-    md += remedies_v2(a.out)
-    open(f"{a.out}/paired.md", "w").write("\n".join(md) + "\n")
-    print("\n".join(md), flush=True)
+    remedies_v2(a.out)
 
 
 if __name__ == "__main__":
