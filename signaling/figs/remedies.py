@@ -14,7 +14,7 @@ from signaling.figs.base import CM, COLOR, LABEL, LS, MARKER, NS, ORDER, RC, ci,
 ND = (0, 1, 2, 3)
 
 
-# Sender・d ごとに n = 4–7 をまとめて読む（両者逐次、reset=True なら Receiver reset あり）
+# Sender・d ごとに n = 4–7 をまとめて読む（両者逐次，reset=True なら Receiver reset あり）
 def P(sn, nd, reset=False):
     return pooled(lambda n: cond(sn, n, nd + 1, reset=reset))
 

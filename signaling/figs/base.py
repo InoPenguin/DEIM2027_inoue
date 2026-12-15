@@ -70,7 +70,7 @@ def c75(n, sn, reset=False):
     return cond_name(n, 2, N75[n], sn, reset)
 
 
-# 網羅率 75% の結果ファイル（reward="partial" なら部分報酬、reset=True なら Receiver reset あり）
+# 網羅率 75% の結果ファイル（reward="partial" なら部分報酬，reset=True なら Receiver reset あり）
 def std(sn, n, gd, seeds=S50, reward="all", reset=False):
     grid = ("partial_" if reward == "partial" else "") + "cov75" + ("_reset" if reset else "")
     return pn(grid, c75(n, sn, reset), gd, seeds)
@@ -177,7 +177,7 @@ def phase_panel(ax, grid, sn, fs):
     ax.set_title(TITLE[sn], fontsize=9, fontweight="bold")
 
 
-# 相図を描く（GRU・線形・直交の 3 パネル版と、Sender 5 種版）
+# 相図を描く（GRU・線形・直交の 3 パネル版と，Sender 5 種版）
 def draw_phase(grid, labels, out_dir, name3, nameall):
     legend = [Patch(color=LVCOL(x - 1), label=lab) for x, lab in labels]
     legend += [Line2D([], [], color="#d62728", ls=BSTYLE[x], lw=2.0, label=lab) for x, lab in
@@ -210,7 +210,7 @@ def n12_src(n, sn, gd, reward="all"):
     return pn(("partial_" if reward == "partial" else "") + "fixed12_n", cond_name(n, 2, 12, sn), gd)
 
 
-# K を変える条件の結果ファイル（学習 N = 12 か網羅率 75%、K = 2 は n = 4 の条件）
+# K を変える条件の結果ファイル（学習 N = 12 か網羅率 75%，K = 2 は n = 4 の条件）
 def k_src(K, N, sn, gd, reward="all"):
     if K == 2:
         return std(sn, 4, gd, reward=reward)

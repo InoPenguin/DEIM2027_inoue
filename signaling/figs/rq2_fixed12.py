@@ -88,7 +88,7 @@ def rq2_main(out_dir, name="rq2_fixed12_main", halves=(FIX_N, FIX_K), nds=ND4, h
         plt.close(fig)
 
 
-# 相図のレベル（学習 12 通り、L4 = 未知 > 1/n）
+# 相図のレベル（学習 12 通り，L4 = 未知 > 1/n）
 def level12(seen, unseen, n):
     k = int(round(seen * 12))
     if k >= 2:
@@ -112,7 +112,7 @@ def phase(out_dir):
     F.draw_phase(grid, LEGEND12, out_dir, "rq1_phase_3_fixed12", "rq1_phase_all_fixed12")
 
 
-# 入口：図4（d = 0–4）、付録の RQ2 網羅率 75% 版と相図 12 通り版
+# 入口：図4（d = 0–4），付録の RQ2 網羅率 75% 版と相図 12 通り版
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out", default="Graph/build/allornothing/fixed12")

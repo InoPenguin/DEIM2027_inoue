@@ -17,7 +17,7 @@ def no_pair_attrs(train):
     return [j for j in range(K) if len({t[:j] + t[j + 1:] for t in train}) == len(train)]
 
 
-# 学習と未知の組み合わせの分割（学習 n_train 通り、各属性に値の対を含む、シードだけで決まる）
+# 学習と未知の組み合わせの分割（学習 n_train 通り，各属性に値の対を含む，シードだけで決まる）
 def fixed_n_split(n, K, n_train, rng, max_iter=200000):
     assert n <= n_train < n ** K
     while True:
@@ -63,7 +63,7 @@ def onehot_tasks(tasks, n):
     return torch.cat([F.one_hot(t[:, j], n) for j in range(t.shape[1])], 1).float(), t
 
 
-# Receiver の番：記号を1つずつ見て毎ステップ行動する。属性 j はステップ ends[j] で決め、それまでは待つ（行動 0）
+# Receiver の番：記号を1つずつ見て毎ステップ行動する．属性 j はステップ ends[j] で決め，それまでは待つ（行動 0）
 def receive(receiver, symbols, n, ends, greedy=False):
     B, K, vocab, T = symbols.shape[0], len(ends), receiver.vocab, ends[-1]
     starts = [1] + [e + 1 for e in ends[:-1]]
@@ -97,7 +97,7 @@ def receive(receiver, symbols, n, ends, greedy=False):
     return torch.stack(out, 1), logp, ent
 
 
-# 1バッチ分ゲームを行う：Sender が課題を見て記号列を出し、Receiver がそれを見て行動し、属性ごとの正誤を返す
+# 1バッチ分ゲームを行う：Sender が課題を見て記号列を出し，Receiver がそれを見て行動し，属性ごとの正誤を返す
 def play(sender, receiver, tasks, n, ends, greedy=False):
     x, t = onehot_tasks(tasks, n)
     syms, s_logp, s_ent = sender(x, ends[-1], greedy=greedy)
@@ -106,6 +106,6 @@ def play(sender, receiver, tasks, n, ends, greedy=False):
     return dict(ok=vals == t, s_logp=s_logp, s_ent=s_ent, r_logp=r_logp, r_ent=r_ent)
 
 
-# 報酬（全か無か：すべての属性が正しいとき 1、部分報酬：正しい属性の割合）
+# 報酬（全か無か：すべての属性が正しいとき 1，部分報酬：正しい属性の割合）
 def reward(ok, kind="all"):
     return ok.all(1).float() if kind == "all" else ok.float().mean(1)

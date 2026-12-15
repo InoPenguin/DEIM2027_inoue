@@ -9,7 +9,7 @@ SENDERS = ("gru", "orth", "linear", "spec", "gru1")
 N75 = {4: 12, 5: 19, 6: 27, 7: 37}
 
 
-# 条件名（例：n5_K2_N19_orth、Receiver reset ありは末尾に _reset）
+# 条件名（例：n5_K2_N19_orth，Receiver reset ありは末尾に _reset）
 def cond_name(n, K, N, s, rr=False):
     return f"n{n}_K{K}_N{N}_{s}" + ("_reset" if rr else "")
 
@@ -36,8 +36,8 @@ D13, D14, D15, D18 = range(1, 4), range(1, 5), range(1, 6), range(1, 9)
 SAVE = ["--updates", "10000", "--eval_every", "500", "--save_models"]
 PART = SAVE + ["--reward", "partial"]
 
-# グリッド名 → (条件, ゲームの d, シード, 共通の引数)。cov75 = 網羅率 75%、fixed12 = 学習 12 通り固定、_n / _K = n / K を変える、
-# _reset = Receiver reset あり、partial_ = 部分報酬、optimizer_ = 最適化手法の比較
+# グリッド名 → (条件, ゲームの d, シード, 共通の引数)．cov75 = 網羅率 75%，fixed12 = 学習 12 通り固定，_n / _K = n / K を変える，
+# _reset = Receiver reset あり，partial_ = 部分報酬，optimizer_ = 最適化手法の比較
 GRIDS = {
     "cov75": (conds(C75), D18, S50, SAVE),
     "cov75_reset": (conds(C75, rr=True), D14, S50, SAVE),
@@ -60,7 +60,7 @@ def cost(cmd):
     return -int(a["--delay"]) * int(a["--n_attr"]) * (1 + int(a["--n"]) / 10)
 
 
-# グリッドのうち、まだ結果のない試行のコマンド一覧
+# グリッドのうち，まだ結果のない試行のコマンド一覧
 def jobs_of(grids, root):
     jobs = []
     for grid in grids:

@@ -34,7 +34,7 @@ class Sender(nn.Module):
         return torch.stack(out, 1), logp, ent
 
 
-# 線形 Sender（linear：制約なし、spec：非拡大、orth：直交）
+# 線形 Sender（linear：制約なし，spec：非拡大，orth：直交）
 class LinearSender(nn.Module):
 
     def __init__(self, n_in, vocab, hidden, kind):
@@ -105,7 +105,7 @@ def make_sender(kind, n_in, vocab, hidden):
     return LinearSender(n_in, vocab, hidden, kind)
 
 
-# Receiver（GRU に観測を入れ、属性 j の出力層で行動を選ぶ）
+# Receiver（GRU に観測を入れ，属性 j の出力層で行動を選ぶ）
 class Receiver(nn.Module):
 
     def __init__(self, n, K, vocab, hidden):

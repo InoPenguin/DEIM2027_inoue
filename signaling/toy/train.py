@@ -19,7 +19,7 @@ OPTIMIZERS = {
 }
 
 
-# 1試行の学習と評価、結果を json に書く
+# 1試行の学習と評価，結果を json に書く
 def main(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument("--n_attr", type=int, default=2, help="number of attributes K")
