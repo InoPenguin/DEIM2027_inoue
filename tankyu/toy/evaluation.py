@@ -1,5 +1,8 @@
+import itertools
+
 import numpy as np
 import torch
+from scipy.stats import spearmanr
 
 from tankyu.toy.env import attr_names, onehot_tasks, play
 
@@ -17,6 +20,19 @@ def evaluate(sender, receiver, tasks, n, ends, samples=200):
         st = play(sender, receiver, tasks * samples, n, ends)
         res["both_sampled"] = st["ok"].all(1).float().mean().item()
     return res
+
+
+# topsim（記号列の距離と課題の距離の順位相関）
+def topsim(sender, n, K, steps):
+    tasks = list(itertools.product(range(n), repeat=K))
+    with torch.no_grad():
+        syms, _, _ = sender(onehot_tasks(tasks, n)[0], steps, greedy=True)
+    syms = syms.numpy()
+    T = np.array(tasks)
+    a = np.concatenate([(T[x + 1:] != T[x]).sum(1) for x in range(len(tasks))])
+    m = np.concatenate([(syms[x + 1:] != syms[x]).sum(1) for x in range(len(tasks))])
+    rho = spearmanr(a, m).correlation
+    return float(rho) if rho == rho else 0.0
 
 
 # 位置プローブ
