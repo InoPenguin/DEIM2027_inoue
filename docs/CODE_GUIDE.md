@@ -96,9 +96,8 @@
 
 ## 3. `grids.py`：条件とグリッド、並列実行
 
-- **`CONDITIONS`**：条件名から `train.py` の引数への対応です。例：`covmp_n5k2N19_orth_nofb` = K=2、n=5、学習 19 通り（`fixed_n_mp`）、直交 Sender。
-- **`GRIDS`**：グリッド（条件 × ゲームの d × シード、追加の引数）の定義です。論文で使う 24 個だけで、一覧は `docs/EXPERIMENTS.md` にあります。
-- **`EXT`**（`x50_all`、`x50_part`）：論文の図のグリッドのシード 21–50 を、元のグリッドのフォルダに追加します。
+- **条件名**：`covmp_n{n}k{K}N{N}_{Sender}` の形で、`cond_args` が名前を読んで `train.py` の引数にします。例：`covmp_n5k2N19_orth_nofb` = K=2、n=5、学習 19 通り（`fixed_n_mp`）、直交 Sender。頭に `rr_` が付くと Receiver reset あり。
+- **`GRIDS`**：グリッドごとに（条件の一覧、ゲームの d、シード、追加の引数）を定義します。論文で使う 24 個だけで、一覧は `docs/EXPERIMENTS.md` にあります。シードの範囲はグリッドごとに違い、多くは 1–50 です（`docs/EXPERIMENTS.md` の表）。
 - **実行**：`python -m tankyu.toy.grids --grid <名前>` で、まだ結果がない試行だけを 64 並列で実行します（時間のかかる試行から）。実行中の試行は `<out>.claim` で印を付け、ほかのジョブは 45 分間それを飛ばします。
 
 ---

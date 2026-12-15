@@ -13,13 +13,12 @@ from matplotlib.patches import Patch
 import tankyu.figs.lib.analysis as an
 import tankyu.figs.lib.d0 as a0
 from tankyu.figs.lib.analysis import BSTYLE, LVCOL, load, load_sender, maj
-from tankyu.toy.grids import COVLEVEL, cov_cond
+from tankyu.toy.grids import N75, cond_name
 
 NEW, OUT = "results/toy", None
 ORDER = ("gru", "gru1", "linear", "spec", "orth")
 GN = {"gru": "gru", "gru1": "gru1", "linear": "lin_nofb", "spec": "spec_nofb", "orth": "orth_nofb"}
 NS = (4, 5, 6, 7)
-N75 = COVLEVEL[75]
 S20, S10 = range(1, 51), range(1, 11)
 LABEL = dict(an.LABEL, gru1="GRU (input once)")
 COLOR = dict(an.COLOR, gru1="#7a7a7a")
@@ -50,7 +49,7 @@ def seeds_of(gd):
 
 # 網羅率 75% の条件名
 def c75(n, sn):
-    return cov_cond(n, N75[n], GN[sn])
+    return cond_name(n, 2, N75[n], GN[sn])
 
 
 # 両者逐次・網羅率 75% の結果ファイル
