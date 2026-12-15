@@ -18,7 +18,6 @@ from signaling.toy.models import make_sender
 
 NEW, OUT = "results/toy", None
 ORDER = ("gru", "gru1", "linear", "spec", "orth")
-GN = {"gru": "gru", "gru1": "gru1", "linear": "lin_nofb", "spec": "spec_nofb", "orth": "orth_nofb"}
 NS = (4, 5, 6, 7)
 S50, S10 = range(1, 51), range(1, 11)
 LABEL = {"gru": "GRU", "linear": "Linear", "spec": "Non-expansive linear", "orth": "Orthogonal",
@@ -71,9 +70,9 @@ def seeds_of(gd):
     return S50 if gd <= 4 else S10
 
 
-# 網羅率 75% の条件名
-def c75(n, sn):
-    return cond_name(n, 2, N75[n], GN[sn])
+# 網羅率 75% の条件名（reset=True なら Receiver reset あり）
+def c75(n, sn, reset=False):
+    return cond_name(n, 2, N75[n], sn, reset)
 
 
 # 両者逐次・網羅率 75% の結果ファイル
@@ -87,7 +86,7 @@ def std(sn, n, gd, seeds=None, reward="all"):
 
 # 両者逐次・網羅率 75% の結果ファイル（reset=True なら Receiver reset あり）
 def cond(sn, n, gd, reset=False):
-    return pn("c75_rr_seq", "rr_" + c75(n, sn), gd) if reset else std(sn, n, gd)
+    return pn("c75_rr_seq", c75(n, sn, True), gd) if reset else std(sn, n, gd)
 
 
 # 結果ファイルを読む（無いものは除く）
@@ -214,7 +213,7 @@ def draw_phase(grid, labels, out_dir, name3, nameall):
 
 # 学習 12 通り固定で n を変える条件の結果ファイル
 def n12_src(n, sn, gd):
-    return pn("cov_n", f"covmp_n{n}k2N12_{GN[sn]}", gd)
+    return pn("cov_n", cond_name(n, 2, 12, sn), gd)
 
 
 # K を変える条件の結果ファイル
@@ -222,8 +221,8 @@ def k_src(K, N, sn, gd):
     if K == 2:
         return n12_src(4, sn, gd) if N == 12 else std(sn, 4, gd, S50)
     if N == 12:
-        return pn("cov_k", f"covmp_n4k{K}N12_{GN[sn]}", gd)
-    return pn("c75_k_d2" if gd == 2 else "e3_cov", f"covmp_n4k{K}N{N}_{GN[sn]}", gd)
+        return pn("cov_k", cond_name(4, K, 12, sn), gd)
+    return pn("c75_k_d2" if gd == 2 else "e3_cov", cond_name(4, K, N, sn), gd)
 
 
 # RQ2 の折れ線（列 = d）

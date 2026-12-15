@@ -17,7 +17,7 @@ qsub -v GRID=c75_seq_d13:c75_seq_d4 scripts/train.sh
 1試行だけなら次のとおりです。
 
 ```sh
-python -m signaling.toy.train --delay 1 --seed 1 --out results/toy/c75_seq_d13/covmp_n5k2N19_orth_nofb/delay1_seed1.json \
+python -m signaling.toy.train --delay 1 --seed 1 --out results/toy/c75_seq_d13/n5_K2_N19_orth/delay1_seed1.json \
   --n_attr 2 --n 5 --n_train 19 --sender orth --updates 10000 --eval_every 500 --save_models
 ```
 

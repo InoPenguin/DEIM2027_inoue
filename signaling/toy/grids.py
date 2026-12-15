@@ -5,24 +5,24 @@ import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-SENDERS = {"gru": "gru", "orth_nofb": "orth", "lin_nofb": "linear", "spec_nofb": "spec", "gru1": "gru1"}
+SENDERS = ("gru", "orth", "linear", "spec", "gru1")
 N75 = {4: 12, 5: 19, 6: 27, 7: 37}
 
 
-# 条件名（n、K、学習の組み合わせ数 N、Sender の条件名）
+# 条件名（例：n5_K2_N19_orth、Receiver reset ありは末尾に _reset）
 def cond_name(n, K, N, s, rr=False):
-    return f"{'rr_' if rr else ''}covmp_n{n}k{K}N{N}_{s}"
+    return f"n{n}_K{K}_N{N}_{s}" + ("_reset" if rr else "")
 
 
 # 条件名から train.py の引数を作る
 def cond_args(cond):
-    rr, n, K, N, s = re.fullmatch(r"(rr_)?covmp_n(\d+)k(\d+)N(\d+)_(\w+)", cond).groups()
-    return (["--n_attr", K, "--n", n, "--n_train", N, "--sender", SENDERS[s]]
+    n, K, N, s, rr = re.fullmatch(r"n(\d+)_K(\d+)_N(\d+)_([a-z0-9]+)(_reset)?", cond).groups()
+    return (["--n_attr", K, "--n", n, "--n_train", N, "--sender", s]
             + (["--receiver_reset_every", "2500"] if rr else []))
 
 
 # (n, K, N) の組と Sender から条件名の一覧
-def conds(cells, senders=tuple(SENDERS), rr=False):
+def conds(cells, senders=SENDERS, rr=False):
     return [cond_name(n, K, N, s, rr) for n, K, N in cells for s in senders]
 
 
@@ -60,7 +60,7 @@ GRIDS = {
     "f12_part_d68": (conds(N12), [6, 7, 8], S50, PART),
 }
 for _o, _lr in {"adamw": "0.001", "sgd": "1", "sgdm": "0.1", "rmsprop": "0.003"}.items():
-    _s = ("gru", "orth_nofb", "lin_nofb", "spec_nofb") + (("gru1",) if _o == "sgd" else ())
+    _s = ("gru", "orth", "linear", "spec") + (("gru1",) if _o == "sgd" else ())
     GRIDS[f"c75_opt_{_o}"] = (conds(C75, _s), [1], S10, SAVE + ["--optimizer", _o, "--lr", _lr])
 
 

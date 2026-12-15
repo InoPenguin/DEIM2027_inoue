@@ -13,7 +13,8 @@ import signaling.figs.rq2_fixed12 as X
 import signaling.figs.base as F
 import signaling.figs.allornothing as V
 from signaling.figs.base import load, load_sender, maj
-from signaling.figs.base import CM, COLOR, GN, LABEL, LS, MARKER, NS, ORDER, RC, S10, S50, c75, ci, pn, runs, vals
+from signaling.toy.grids import cond_name
+from signaling.figs.base import CM, COLOR, LABEL, LS, MARKER, NS, ORDER, RC, S10, S50, c75, ci, pn, runs, vals
 from signaling.figs.phase import LEGEND, level_1n
 
 DS = tuple(range(8))
@@ -35,7 +36,7 @@ def allr(sn, n, gd):
 
 # 部分報酬・Receiver reset の結果ファイル
 def part_rr(sn, n, gd):
-    return pn("c75_part_rr_seq", "rr_" + c75(n, sn), gd, S50)
+    return pn("c75_part_rr_seq", c75(n, sn, True), gd, S50)
 
 
 # n = 4–7 をまとめて読む
@@ -168,15 +169,15 @@ def n_src(n, sn, gd):
     if n == 4:
         return part(sn, 4, gd)
     if gd <= 3:
-        return pn("cov_n_part", f"covmp_n{n}k2N12_{GN[sn]}", gd)
-    return pn("f12_part_d45" if gd <= 5 else "f12_part_d68", f"covmp_n{n}k2N12_{GN[sn]}", gd)
+        return pn("cov_n_part", cond_name(n, 2, 12, sn), gd)
+    return pn("f12_part_d45" if gd <= 5 else "f12_part_d68", cond_name(n, 2, 12, sn), gd)
 
 
 # 学習 12 通り固定で K を変える条件の結果ファイル（部分報酬）
 def k_src(K, sn, gd):
     if K == 2:
         return n_src(4, sn, gd)
-    return pn("cov_k_part" if gd <= 3 else "f12_part_d45", f"covmp_n4k{K}N12_{GN[sn]}", gd)
+    return pn("cov_k_part" if gd <= 3 else "f12_part_d45", cond_name(4, K, 12, sn), gd)
 
 
 ND5 = (0, 1, 2, 3, 4)

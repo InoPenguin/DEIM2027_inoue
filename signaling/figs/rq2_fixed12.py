@@ -10,7 +10,8 @@ import numpy as np
 import signaling.figs.base as F
 import signaling.figs.allornothing as V
 from signaling.figs.base import maj
-from signaling.figs.base import CM, GN, NS, ORDER, RC, S50, ci, pn, runs, sender_handles, vals
+from signaling.toy.grids import cond_name
+from signaling.figs.base import CM, NS, ORDER, RC, S50, ci, pn, runs, sender_handles, vals
 
 KS = (2, 3, 4)
 ND4 = (0, 1, 2, 3)
@@ -23,7 +24,7 @@ def n_src(n, sn, gd):
         return F.n12_src(4, sn, gd) if gd <= 3 else V.std20(sn, 4, gd)
     if gd <= 3:
         return F.n12_src(n, sn, gd)
-    return pn("f12_d4" if gd == 4 else "f12_d58", f"covmp_n{n}k2N12_{GN[sn]}", gd)
+    return pn("f12_d4" if gd == 4 else "f12_d58", cond_name(n, 2, 12, sn), gd)
 
 
 # 学習 12 通り固定で K を変える条件の結果ファイル
@@ -32,7 +33,7 @@ def k_src(K, sn, gd):
         return n_src(4, sn, gd)
     if gd <= 3:
         return F.k_src(K, 12, sn, gd)
-    return pn("f12_d4" if gd == 4 else "f12_d5k", f"covmp_n4k{K}N12_{GN[sn]}", gd)
+    return pn("f12_d4" if gd == 4 else "f12_d5k", cond_name(4, K, 12, sn), gd)
 
 
 FIX_N = ("values n", NS, n_src, [1 / n ** 2 for n in NS],
