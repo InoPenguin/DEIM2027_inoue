@@ -1,17 +1,3 @@
-"""RQ2 / RQ1 with 12 training combinations (2026-12-03; reads runs only, no training).
-
-    python -m tankyu.figs.rq2_fixed12 [--out .../Graph/build/allornothing/fixed12]
-
-  rq2_fixed12_main       main text: 12 training combinations; left values n (K = 2, n = 4-7, coverage 75, 48, 33,
-                         24 %), right attributes K (n = 4, K = 2-4, coverage 75, 19, 5 %); columns new d = 0-3
-  rq2_cov75_appendix     appendix: coverage 75 % (= rq2_cov75 of fig_rq2_cov75.py, d = 0-2)
-  rq1_phase_2_fixed12    phase diagram with 12 training combinations, GRU and orthogonal Sender
-  rq1_phase_all_fixed12  the same for the five Senders
-Runs: d = 0-2 (game d 1-3) cov_n / cov_k; new d = 3 (game d 4) f12_d4; new d 4-7 (game d 5-8) f12_d58; n = 4, K = 2
-(N = 12 = coverage 75 %) c75_seq_d4 / d58 / d58b (as std20 of figs_1128_v2.py). Levels as phase_1n.py with C = 12:
-k = round(seen * 12); L1 k = 0, L2 k = 1, L3 k >= 2, L4 k >= 2 and unseen > 1/n; cumulative majority of 20 runs.
-Writes values.md (every point and cell, changes from the 75 % diagram, monotonicity in n and K).
-"""
 import argparse
 import os
 
@@ -60,7 +46,6 @@ FIX_K = ("attributes K", KS, k_src, [4.0 ** -K for K in KS],
 
 
 def rq2_main(out_dir, name="rq2_fixed12_main", halves=(FIX_N, FIX_K), nds=ND4, hfrac=0.50):
-    """as fig_rq2_cov75.fig2 with len(nds) columns per half"""
     nc = len(nds)
     bot = 0.14 * 0.50 / hfrac
     with plt.rc_context(RC):
@@ -104,7 +89,6 @@ def rq2_table(halves=(FIX_N, FIX_K), nds=ND4):
 
 
 def monotone(M, halves=(FIX_N, FIX_K), nds=ND4):
-    """pairs (x, next x) where the mean goes up; CI overlap noted"""
     L = ["| 半分 | Sender | 指標 | d | x → 次の x | 平均 | 差 | 95% 区間が重なるか |", "|---|---|---|---|---|---|---|---|"]
     cnt = {}
     for title, xs, *_ in halves:
@@ -133,7 +117,6 @@ def level12(seen, unseen, n):
 
 
 def phase_grid():
-    """{(sender, n, new d): (seen mean, unseen mean, level)} with C = 12, the 75 % levels and per-cell counts"""
     g12, g75, info = {}, {}, {}
     for sn in ORDER:
         for n in NS:
@@ -161,7 +144,6 @@ def phase(out_dir):
     F.OUT = out_dir
     with plt.rc_context(RC):
         w = 17 * CM
-        # the two-panel rq1_phase_2_fixed12 is replaced by rq1_phase_3_fixed12 (tankyu/toy/phase3.py, 2026-12-03)
         fig, axes = plt.subplots(2, 3, figsize=(w, w * 0.80))
         for k, sn in enumerate(ORDER):
             F.phase_panel(axes.flat[k], g12, sn, 7)
@@ -170,7 +152,7 @@ def phase(out_dir):
         axes.flat[-1].axis("off")
         fig.tight_layout()
         axes.flat[-1].legend(handles=legend, loc="center", ncol=1, frameon=False, handlelength=1.8)
-        for ext in ("png", "pdf"):  # F.save is PNG only once figs_1128_v2 is imported
+        for ext in ("png", "pdf"):
             fig.savefig(f"{out_dir}/rq1_phase_all_fixed12.{ext}", bbox_inches="tight", pad_inches=0.02,
                         **(dict(dpi=300) if ext == "png" else {}))
         plt.close(fig)
@@ -209,7 +191,7 @@ def main():
                    help="only rq2_fixed12_main_d04 (new d 0-4; K = 3, 4 at d 4 from f12_d5k) and values_d04.md")
     a = p.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    if a.d04:  # 2026-12-05
+    if a.d04:
         nds = (0, 1, 2, 3, 4)
         rq2_main(a.out, "rq2_fixed12_main_d04", nds=nds, hfrac=0.47)
         T, M = rq2_table(nds=nds)

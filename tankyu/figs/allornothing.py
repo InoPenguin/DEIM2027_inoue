@@ -1,18 +1,3 @@
-"""v2 of the coverage-75 % paper figures (2026-11-29): fixes and the two combined figures; reads runs only.
-
-    python -m tankyu.figs.allornothing [--out .../Graph/build/allornothing]
-
-Builds on tankyu/figs/base.py (same runs, colours, sizes). Changes:
-  rq1_action_space_delay            "GRU Sender" in the title (values unchanged)
-  rq1_action_space_delay_by_sender  taller, so the two y labels do not touch
-  rq1_phase_2 / rq1_phase_all       20 runs in every cell: new d 0-3 c75_seq_d13 / d4 (seeds 1-20), new d 4-7
-                                    c75_seq_d58 (seeds 1-10) + c75_seq_d58b (seeds 11-20)
-  rq3_probe_action_space            95 % t interval (clipped to [0, 1]), succeeded-run count per bar, bars with < 3
-                                    succeeded runs hatched and without an interval
-  rq3_geometry(_all_d)              the dotted line in the legend ("random directions")
-  rq1_remedies(_n5)                 new: Receiver reset (both sequential, new d 0) + partial reward (GRU, orthogonal)
-  rq3_probe_compact                 new: one column (8 cm) version of rq3_probe_action_space
-"""
 import argparse
 import json
 import os
@@ -31,19 +16,18 @@ from tankyu.figs.base import (CM, COLOR, EN, ECOL, EMK, LABEL, LS, MARKER, NS, O
                                   sender_handles, std, style_ax, vals)
 
 V1 = "Graph/build/base"
-S1120 = range(11, 51)  # seeds 11-50 since 2026-12-10 (x50 grids)
+S1120 = range(11, 51)
 JA = {"gru": "GRU", "gru1": "GRU（入力1回）", "linear": "線形", "spec": "非拡大線形", "orth": "直交"}
-FEW = 3  # bars with fewer succeeded runs are hatched
-T = []   # tables.md lines
+FEW = 3
+T = []
 
 
 PAPER7 = ("rq1_phase_2", "rq1_action_space_delay_by_sender", "rq1_remedies", "rq2_n_combined", "rq2_k_combined",
           "rq3_geometry", "rq3_probe_compact")
-PDF_DIR = None  # PDFs of PAPER7 only (2026-11-29: revise_ver1 holds PNG only)
+PDF_DIR = None
 
 
 def save(fig, name):
-    """PNG into OUT; for the seven paper figures also a PDF (TrueType embedded) into PDF_DIR"""
     fig.savefig(f"{F.OUT}/{name}.png", dpi=300, bbox_inches="tight", pad_inches=0.02)
     if PDF_DIR and name in PAPER7:
         fig.savefig(f"{PDF_DIR}/{name}.pdf", bbox_inches="tight", pad_inches=0.02)
@@ -51,17 +35,15 @@ def save(fig, name):
     out(f"  -> {name}.png")
 
 
-F.save = save  # also used by the v1 functions called from here
+F.save = save
 
 
 def std20(sn, n, gd):
-    """both sequential, 20 runs at every game d (d 5-8: seeds 1-10 of c75_seq_d58 + seeds 11-20 of c75_seq_d58b)"""
     if gd <= 4:
         return std(sn, n, gd, S20)
     return {**pn("c75_seq_d58", c75(n, sn), gd, S10), **pn("c75_seq_d58b", c75(n, sn), gd, S1120)}
 
 
-# ---------------------------------------------------------------- 1.1 / 1.2
 def rq1_action_space_delay():
     save0 = F.save
 
@@ -105,7 +87,6 @@ def rq1_action_space_delay_by_sender():
         save(fig, "rq1_action_space_delay_by_sender")
 
 
-# ---------------------------------------------------------------- 1.3
 def rq1_phase():
     out("\n" + "=" * 100)
     out("rq1_phase: rows n = 4-7, columns new d = 0-7 (game d 1-8), 20 runs in every cell (seeds 1-20); cell "
@@ -167,10 +148,7 @@ def rq1_phase():
     return grid
 
 
-# ---------------------------------------------------------------- 3.1
 def remedies(name, ns):
-    """left: Receiver reset, both sequential, new d 0, n = 4-7 pooled; right: partial reward, GRU + orthogonal,
-    new d 0-7, n in ns pooled (seeds 1-20 at d 0-3, 1-10 at d 4-7 for both rewards: c75_part_d58 has seeds 1-10)"""
     out("\n" + "=" * 100)
     out(f"{name}: left Receiver reset (both sequential, new d 0, n = 4-7 pooled, 80 runs per bar); right partial reward "
         f"(n = {','.join(map(str, ns))} pooled; new d 0-3 seeds 1-20, 4-7 seeds 1-10, the same seeds for both rewards); "
@@ -184,7 +162,6 @@ def remedies(name, ns):
         L.append(fig.add_subplot(gs[1, 0], sharex=L[0]))
         Rr = [fig.add_subplot(gs[0, 1])]
         Rr.append(fig.add_subplot(gs[1, 1], sharex=Rr[0]))
-        # left: reset
         w = 0.38
         T[len(T):] = ["左：Receiver reset（両者逐次、新しい d=0、n=4–7 をまとめて、各80試行）。平均 ± 95% 信頼区間の半幅。", "",
               "| Sender | 指標 | reset なし | reset あり |", "|---|---|---|---|"]
@@ -205,7 +182,6 @@ def remedies(name, ns):
         L[1].set_ylabel("Unseen accuracy")
         L[0].set_title("Receiver reset (d = 0)")
         plt.setp(L[0].get_xticklabels(), visible=False)
-        # right: partial reward
         T[len(T):] = ["", f"右：部分報酬（両者逐次、n={','.join(map(str, ns))} をまとめて）。値は平均 ± 95% 信頼区間の半幅（試行数）。", "",
               "| Sender | 報酬 | 指標 | " + " | ".join(f"d={d}" for d in xs) + " |", "|---|---|---|" + "---|" * 8]
         for sn in ("gru", "orth"):
@@ -239,7 +215,6 @@ def remedies(name, ns):
     T.append("")
 
 
-# ---------------------------------------------------------------- 1.5 / 1.6 / 3.2
 METS = (("Ingredient\nprobe (unseen)", lambda r: probe_of(r, "ing")),
         ("Goal\nprobe (unseen)", lambda r: probe_of(r, "goal")),
         ("Interaction\nshare", inter_of))
@@ -250,7 +225,6 @@ def succeeded(e, sn):
 
 
 def probe_bar(ax, x, wid, v, kw, color):
-    """mean bar; 95% t interval clipped to [0, 1]; < FEW runs: hatched outline, no interval if 1 run"""
     m, h = ci(v)
     few = len(v) < FEW
     if few:
@@ -289,7 +263,7 @@ def rq3_probe_action_space():
         save(fig, "rq3_probe_action_space")
 
 
-CSH = {2: 0.35, 3: 0.65, 4: 1.0}  # condition -> colour strength (alpha)
+CSH = {2: 0.35, 3: 0.65, 4: 1.0}
 
 
 def rq3_probe_compact():
@@ -338,7 +312,6 @@ def rq3_probe_compact():
     T.append("")
 
 
-# ---------------------------------------------------------------- 1.7
 def rq3_geometry():
     from tankyu.figs.lib.geometry import RANDOM_COS
     out("\n" + "=" * 100)
@@ -388,7 +361,6 @@ def rq3_geometry():
     T.append("")
 
 
-# ---------------------------------------------------------------- numbers only (tables.md, 2026-11-29 request)
 def mci(rs, key):
     m, h = ci(vals(rs, key))
     return f"{m:.3f} ± {h:.3f}"
@@ -431,7 +403,6 @@ def numbers_rq2():
         T.append("")
 
 
-# ---------------------------------------------------------------- main
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out", default="Graph/build/allornothing")
@@ -463,7 +434,7 @@ def main():
     if want("geometry"):
         rq3_geometry()
     if not only:
-        for nm in ("rq2_n_combined", "rq2_k_combined"):  # unchanged; copied so that v2 holds every paper figure
+        for nm in ("rq2_n_combined", "rq2_k_combined"):
             shutil.copy2(f"{V1}/{nm}.png", f"{a.out}/{nm}.png")
             if PDF_DIR:
                 shutil.copy2(f"{V1}/{nm}.pdf", f"{PDF_DIR}/{nm}.pdf")

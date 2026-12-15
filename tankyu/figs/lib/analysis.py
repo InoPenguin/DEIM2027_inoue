@@ -1,27 +1,3 @@
-"""Every toy-model figure and table of the paper, from the run JSONs of tankyu/toy/grids.py. No training.
-
-    python -m tankyu.figs.lib.analysis [--root results/toy] [--models <root of the .pt files>] [--out results/paper_toy]
-
---root    run JSONs, <root>/<grid>/<condition>/delay{d}_seed{s}.json
---models  saved models (<grid>/<condition>/delay{d}_seed{s}.pt) for the eigen-angles of the orthogonal A (C3) and, for
-          runs whose JSON has no interaction share (original K >= 3 runs), C2; default = --root
---out     result.txt (all tables), data.json (all numbers), the figures (.png 300 dpi + .pdf, 17 cm wide, 9 pt)
-
-Figures
-  fig_rq2_delay[_nodots]                       RQ2: K = 2, unseen accuracy / success rate vs d, n = 3, 4, 5, 7, seeds 1-20
-  fig_rq3_attributes[_nodots]                  RQ3: n = 3, vs K = 2-5, d = 1-3, seeds 1-10
-  fig_rq3_attributes_nodots_s20[_k2-4]         the same with seeds 1-20 (K = 5: seeds 1-10)
-  f14_levels_compact[_nonote]                  phase diagram (GRU / orthogonal, n x d, levels L1-L4), seeds 1-10
-Tables (sections of result.txt)
-  T1 d = 1 comparison, T2 message structure (d = 1), T3 / T4 the values of the RQ2 / RQ3 figures, T5 linear comparison
-  (preregistered replication) and its frozen test, T6 optimizers (n = 4 and per n) with the lr selection,
-  A1 d = 1 paired differences, A2 unseen of succeeded runs per (n, d), A3 entropy below .01 at d >= 4, B1 RQ3 with 20
-  seeds, B2 K = 4 trained on 18 tasks, C1 structure per d, C2 structure per K, C3 eigen-angles of the orthogonal A.
-Conventions: success = seen accuracy >= 0.9 (0.5 where stated); unseen = greedy accuracy on the held-out tasks with every
-attribute right; SD with ddof = 1. Merged from the analysis scripts of tankyu2026 (eval_rq_factor.py, paper_1113.py,
-rq_support_1113.py, struct_1115.py, a3_detail_1115.py, opt_by_n_1113.py, select_opt_lr.py, eval_linctl_prereg.py) with
-their output formats unchanged.
-"""
 import argparse
 import json
 import os
@@ -41,9 +17,9 @@ ORDER = ("gru", "linear", "spec", "orth")
 RQ3S = ("gru", "linear", "orth")
 LABEL = {"gru": "GRU", "linear": "Linear", "spec": "Non-expansive linear", "orth": "Orthogonal"}
 JA = {"gru": "GRU", "linear": "線形", "spec": "非拡大線形", "orth": "直交"}
-COLOR = {"gru": "#7a7a7a", "linear": "#e69f00", "spec": "#009e73", "orth": "#0072b2"}  # Okabe-Ito
+COLOR = {"gru": "#7a7a7a", "linear": "#e69f00", "spec": "#009e73", "orth": "#0072b2"}
 MARKER = {"gru": "o", "linear": "^", "spec": "s", "orth": "D"}
-LINESTYLE = {}  # solid unless set (tankyu/figs/lib/gru1.py draws the input-once GRU dashed)
+LINESTYLE = {}
 ARCH = {"gru": "gru", "linear": "lin_nofb", "spec": "spec_nofb", "orth": "orth_nofb"}
 CELL = {3: "n3", 4: "n4", 5: "k5m1", 7: "n7"}
 COND3 = {2: "a2n3sum", 3: "a3n3", 4: "a4n3", 5: "a5n3"}
@@ -58,20 +34,17 @@ def out(s=""):
     lines.append(s)
 
 
-# ---------------------------------------------------------------- loading
 def load(p):
     return json.load(open(p)) if os.path.exists(p) else None
 
 
 def path(sender, n, d, s, grid=None):
-    """K = 2, held-out (k, (k+2) mod n): seeds 1-10 seq_count (GRU / orth) or linctl_main, seeds 11-20 linctl_prereg"""
     if grid is None:
         grid = "linctl_prereg" if s >= 11 else ("seq_count" if sender in ("gru", "orth") else "linctl_main")
     return f"{R}/{grid}/seq_{CELL[n]}_{ARCH[sender]}/delay{d}_seed{s}.json"
 
 
 def path3(sender, K, d, s):
-    """n = 3, held-out sum = 0: seeds 1-10 the per-K grids, seeds 11-20 rq3_s11_20 (K = 2-4)"""
     if sender == "spec" and K > 2:
         return None
     g = GRID3[K] if s <= 10 else "rq3_s11_20"
@@ -117,15 +90,12 @@ def fmt(st):
     return "  —  " if st is None else f"{st['unseen']:.3f} ({st['s9']}/{st['s5']}/{st['n']})"
 
 
-# per-run structure metrics; the original K = 2 script stored one value per Sender in a list
 METRICS = (("topsim", lambda r: float(np.mean(r["topsim"]))),
            ("probe_unseen_goal", lambda r: float((r["probe"][-1] if isinstance(r["probe"], list) else r["probe"])["goal"]["unseen"])),
            ("interaction_share", lambda r: float(np.mean(r["interaction_share"]))))
 
 
 def load_sender(pt):
-    """Sender of a saved run: game.py ({"sender", "args"}), or the original signaling.py ({"senders": [..]}) /
-    signaling3.py ({"sender"}) checkpoints (same parameter names)."""
     ck = torch.load(pt, map_location="cpu", weights_only=False)
     a = ck["args"]
     kind = a.get("sender") or {"gru": "gru", "stateful_linear_nofb": "linear", "stateful_linear_spec_nofb": "spec",
@@ -143,10 +113,7 @@ def steps_of(r):
     return len(next(iter(r["messages"].values())))
 
 
-# ---------------------------------------------------------------- figures
 def paper_fig(xs, panels, getter, senders, xlabel, titles, name, dots=True, vline=None):
-    """2 rows (unseen accuracy with per-run dots / success rate seen >= 0.9) x len(panels) columns, 17 cm wide, 9 pt, one
-    legend below, y in [0, 1], PDF with embedded TrueType fonts"""
     with plt.rc_context({"font.size": 9, "axes.titlesize": 9, "axes.labelsize": 9, "xtick.labelsize": 9,
                          "ytick.labelsize": 9, "legend.fontsize": 9, "pdf.fonttype": 42, "ps.fonttype": 42}):
         w = 17 / 2.54
@@ -227,14 +194,12 @@ def figures():
     return {"rq2_delay": pooled, "rq3_attributes": t3, "rq3_attributes_s20": t20}
 
 
-# ---------------------------------------------------------------- phase diagram
 KS, DS = [3, 4, 5, 7], list(range(1, 9))
-LVCOL = ListedColormap(["#d9d9d9", "#fde0c5", "#9ecae1", "#3182bd"])  # L1..L4
+LVCOL = ListedColormap(["#d9d9d9", "#fde0c5", "#9ecae1", "#3182bd"])
 BSTYLE = {1: "-", 2: (0, (5, 2.5)), 3: (0, (1.2, 1.6))}
 
 
 def level(seen, unseen, n):
-    """L1 no seen task right; L2 exactly one (= 1/C, C = n (n - 1) seen tasks); L3 more; L4 L3 and unseen >= .5"""
     right = int(round(seen * n * (n - 1)))
     if right >= 2:
         return 4 if unseen >= .5 else 3
@@ -242,7 +207,6 @@ def level(seen, unseen, n):
 
 
 def maj(lv):
-    """highest level reached by at least half of the runs"""
     L = 1
     for X in (2, 3, 4):
         if np.mean(np.array(lv) >= X) >= .5:
@@ -313,7 +277,6 @@ def phase():
     return {f"{sn}_n{n}_d{d}": dict(seen=v[0], unseen=v[1], level=v[2]) for (sn, n, d), v in grid.items()}
 
 
-# ---------------------------------------------------------------- T1 / T2
 def table_d1():
     out("\n" + "=" * 100)
     out("T1. RQ1 d = 1 table: K = 2, d = 1, seeds 1-20 pooled (20 runs per cell)")
@@ -357,7 +320,6 @@ def table_structure():
     return res
 
 
-# ---------------------------------------------------------------- T5 linear comparison + preregistered test
 PR_CELLS = [(c, d) for c in ("n3", "n4", "k5m1", "n7") for d in (1, 2, 3)]
 PR_SEEDS = list(range(11, 21))
 PR_SENDERS = {"gru": "gru", "orth": "orth_nofb", "linear": "lin_nofb", "spec": "spec_nofb"}
@@ -365,7 +327,6 @@ B, ALPHA, PR_RNG = 2000, 0.05, 20261105
 
 
 def boot(diffs, rng):
-    """mean over strata of the per-stratum mean paired difference; stratified pair bootstrap, percentile interval"""
     est = float(np.mean([x.mean() for x in diffs]))
     bs = [np.mean([rng.choice(x, len(x)).mean() for x in diffs]) for _ in range(B)]
     return est, float(np.percentile(bs, 100 * ALPHA / 2)), float(np.percentile(bs, 100 * (1 - ALPHA / 2)))
@@ -390,7 +351,6 @@ def table_linctl():
     for d in ("1", "2", "3", "all"):
         out(f"  d={d:>3s}: " + " | ".join(f"{JA[sn]} {res[sn][d]['unseen']:.6f} ({res[sn][d]['s9']}/{res[sn][d]['runs']})"
                                           for sn in ORDER))
-    # frozen preregistered test (tankyu2026 tankyu/toy/eval_linctl_prereg.py, prereg Graph/2026-11-05/toy_linctl/)
     out("\nT5b. preregistered test (frozen 2026-11-05): 12 cells (n x d) equal weight, pairs = same (cell, seed), "
         f"stratified pair bootstrap B = {B}, RNG {PR_RNG}")
     y, seen = {}, {}
@@ -428,7 +388,6 @@ def table_linctl():
     return res
 
 
-# ---------------------------------------------------------------- T6 optimizers
 OPTS = (("Adam (lr 1e-3)", "seq_count"), ("AdamW (lr 1e-3)", "opt_main_adamw"), ("RMSprop (lr 3e-3)", "opt_main_rmsprop"),
         ("SGD+momentum (lr 0.1)", "opt_main_sgdm"), ("SGD (lr 1)", "opt_main_sgd"))
 OPT_LRS = {"sgd": ["0.01", "0.03", "0.1", "0.3", "1"], "sgdm": ["0.001", "0.003", "0.01", "0.03", "0.1"],
@@ -482,7 +441,6 @@ def table_opt():
     return res
 
 
-# ---------------------------------------------------------------- A1-A3
 def a1():
     out("\n" + "=" * 100)
     out("A1 (EXPLORATORY: d = 1 chosen after the results). K = 2, d = 1, seeds 1-20; pairs = same (n, seed);")
@@ -520,7 +478,6 @@ ENT_GRIDS = [("seq_count", "0.01"), ("e0003_seq", "0.003"), ("e0001_seq", "0.001
 
 
 def a3():
-    """Type A = seen < .5 and fewer than 1000 rewarded training episodes in all 10,000 updates."""
     out("\n" + "=" * 100)
     out("A3. d >= 4 under lower / other entropy; cell: runs | type A | successes .9 / .5 | unseen of .9-succeeded")
     res, detail = {}, []
@@ -552,7 +509,6 @@ def a3():
     return res
 
 
-# ---------------------------------------------------------------- B1 / B2
 def b_tables():
     out("\n" + "=" * 100)
     out("B1. fig_rq3_attributes cells, seeds 1-20 (1-10 + 11-20 rq3_s11_20); n = 3, held-out sum = 0")
@@ -589,7 +545,6 @@ def b_tables():
     return res
 
 
-# ---------------------------------------------------------------- C1-C3
 def c1():
     out("\n" + "=" * 100)
     out("C1. RQ2 structure per d: K = 2, n in {3,4,5,7} pooled, seeds 1-20, succeeded (seen >= .9) runs only")
@@ -630,7 +585,7 @@ def c2():
                         continue
                     if "interaction_share" in r:
                         inter = float(np.mean(r["interaction_share"]))
-                    else:  # original K >= 3 runs: from the saved model of the same-seed re-run
+                    else:
                         snd = load_sender(p.replace(R, MODELS, 1)[:-5] + ".pt")
                         inter = interaction_share(snd, [tuple(t) for t in r["train_tasks"]], 3, steps_of(r))
                     rows.append(dict(seed=s, unseen=r["unseen"]["both"], topsim=float(r["topsim"]),
@@ -663,11 +618,11 @@ def c3():
                 with torch.no_grad():
                     A = snd.A.weight.numpy().astype(np.float64)
                     tasks = [(i, g) for i in range(n) for g in range(n)]
-                    H0 = snd.embed(onehot_tasks(tasks, n)[0]).numpy().astype(np.float64)  # (tasks, hidden)
+                    H0 = snd.embed(onehot_tasks(tasks, n)[0]).numpy().astype(np.float64)
                 assert np.abs(A.T @ A - np.eye(len(A))).max() < 1e-4
                 lam, V = np.linalg.eig(A)
                 th = np.abs(np.angle(lam))
-                coef = np.linalg.solve(V, H0.T)  # h_0 in the eigenbasis (A normal -> V unitary)
+                coef = np.linalg.solve(V, H0.T)
                 w = (np.abs(coef) ** 2).sum(1)
                 w = w / w.sum()
                 angs.append(th)

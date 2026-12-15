@@ -1,12 +1,3 @@
-"""Phase diagram with the L4 criterion 1/n instead of .5 (2026-11-29; no training).
-
-    python -m tankyu.figs.phase [--out Graph/build/allornothing/phase_1n]
-
-Same runs, cumulative majority and drawing as rq1_phase of figs_1128_v2.py (both sequential, NR runs in every cell);
-only L4 changes: k >= 2 and unseen > 1/n (was unseen >= .5). k = round(seen * C), C = 12 / 19 / 27 / 37.
-Writes rq1_phase_2_1n / rq1_phase_all_1n (.png + .pdf) and phase_1n.md (levels before / after, L4 counts, borderline
-cells, per-run unseen distributions).
-"""
 import argparse
 import os
 from collections import Counter
@@ -26,7 +17,7 @@ from tankyu.figs.base import CM, N75, NS, ORDER, RC, runs
 
 JA = V.JA
 DS = range(8)
-NR = 50  # runs per cell (seeds 1-50, x50 grids 2026-12-10)
+NR = 50
 OUT = None
 md = []
 
@@ -89,7 +80,7 @@ def main():
     OUT = p.parse_args().out
     os.makedirs(OUT, exist_ok=True)
     R = collect()
-    U = {n: n * n - N75[n] for n in NS}  # unseen pairs per n
+    U = {n: n * n - N75[n] for n in NS}
     old, new, g3, info = {}, {}, {}, {}
     for key, rs in R.items():
         sn, n, nd = key
@@ -160,9 +151,8 @@ def main():
         md.append("| （なし） | | | | | |")
     md.append("")
 
-    # ---- 4. distributions
     allc = {n: Counter() for n in NS}
-    succ = {n: Counter() for n in NS}  # among k >= 2 runs
+    succ = {n: Counter() for n in NS}
     for (sn, n, d), e in info.items():
         for c, x in zip(e["ucount"], e["se"]):
             allc[n][c] += 1

@@ -1,17 +1,3 @@
-"""No-delay game (d = 0) next to the delayed game (2026-11-17; no training).
-
-    python -m tankyu.figs.lib.d0 --root <original run JSONs> [--new results/toy] [--out results/d0]
-
-Runs: d = 0 from <new>/d0_seq (tankyu/toy/grids.py), K = 2, n = 3, 4, 5, 7, held-out (k, (k+2) mod n), five Senders,
-seeds 1-20. d >= 1: the four Senders as tankyu/figs/lib/analysis.py reads them from --root (d = 1-3 seeds 1-20, d = 4-8 seeds
-1-10), the input-once GRU as tankyu/figs/lib/gru1.py reads it from --new (the 11/16-17 grids).
-Output (result.txt sections, data.json, figures 17 cm wide, 9 pt, PNG 300 dpi + PDF):
-  D1  d = 0, 1, 2, 3: n x Sender | seen | unseen (mean ± SD, ddof 1) | successes .9 / runs, seeds 1-20
-  D2  structure of the succeeded runs (table 3's metrics), d = 0 and d = 1, n pooled, seeds 1-20
-  D3  d = 0 -> d = 1 per Sender: change of seen, unseen, successes, unseen of succeeded runs (paired by n and seed)
-  D4  values of fig_delay_from0 (d = 0-8; seeds 1-20 for d = 0-3, 1-10 for d = 4-8)
-  D5  phase diagram with d = 0 (seeds 1-10, as f14): fig_phase_from0_all (five Senders), fig_phase_from0_2 (GRU, orth)
-"""
 import argparse
 import json
 import os
@@ -204,7 +190,7 @@ def _panel(ax, grid, sn, fs):
             ax.text(j, i, f"{se:.2f}\n{un:.2f}".replace("0.", "."), ha="center", va="center", fontsize=fs,
                     linespacing=1.0, color="white" if L[i, j] == 4 else "#222222")
     draw_boundaries(ax, L)
-    ax.axvline(0.5, color="black", lw=0.8)  # d = 0 is a different game: no walk steps, one decision after the message
+    ax.axvline(0.5, color="black", lw=0.8)
     ax.set_xticks(range(len(D08)), D08)
     ax.set_yticks(range(len(KS)), KS)
     ax.set_xlabel("delay d")

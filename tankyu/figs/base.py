@@ -1,21 +1,3 @@
-"""Paper figures and tables at coverage 75 % under the NEW delay definition (2026-11-28; reads runs only, no training).
-
-    python -m tankyu.figs.base [--new results/toy] [--out Graph/build/base]
-
-NEW d = game d - 1 (game d = the --delay of tankyu/toy/game.py): new d = 0 is game d = 1, Sender and Receiver exchange
-one symbol / action per step with no extra waiting. The no-delay game (game d = 0) and the both-tuple game are not used.
-Runs (tankyu/toy/grids.py, C75_GRIDS): K = 2, n = 4, 5, 6, 7, training pairs 12 / 19 / 27 / 37 (coverage 75 %, B.3
-split: --holdout fixed_n_mp, the split depends on the seed only), five Senders.
-  both sequential   c75_seq_d13 (game d 1-3, seeds 1-20), c75_seq_d4 (game d 4, seeds 1-20), c75_seq_d58 (5-8, 1-10)
-  Sender tuple      c75_stup  (--receiver step_tuple; GRU = the tuple GRU), game d 1-4, seeds 1-20
-  Receiver tuple    c75_rtup  (--receiver joint), game d 1-4, seeds 1-20
-  Receiver reset    c75_rr_seq / c75_rr_stup / c75_rr_rtup (every 2500 updates, 3 times), game d 1-4, seeds 1-20
-  partial reward    c75_part_d14 (seeds 1-20) / c75_part_d58 (seeds 1-10)
-  RQ2 K             n = 4: K = 2 c75_seq_d13; K = 3 (48 of 64), 4 (192 of 256): e3_cov game d 1, 3 + c75_k_d2 game d 2
-  RQ2 N = 12        cov_n (K = 2, n = 4-7) / cov_k (n = 4, K = 3, 4), B.3, game d 1-3
-  optimizers        c75_opt_{adamw,rmsprop,sgdm,sgd} (game d 1, seeds 1-10); Adam = c75_seq_d13
-Every figure: PNG 300 dpi + PDF (TrueType embedded), 9 pt, 17 cm (two columns) or 8 cm (one column) wide.
-"""
 import argparse
 import json
 import os
@@ -38,13 +20,13 @@ ORDER = ("gru", "gru1", "linear", "spec", "orth")
 GN = {"gru": "gru", "gru1": "gru1", "linear": "lin_nofb", "spec": "spec_nofb", "orth": "orth_nofb"}
 NS = (4, 5, 6, 7)
 N75 = COVLEVEL[75]
-S20, S10 = range(1, 51), range(1, 11)  # S20: seeds 1-50 since 2026-12-10 (x50 grids; runs() skips missing files)
+S20, S10 = range(1, 51), range(1, 11)
 LABEL = dict(an.LABEL, gru1="GRU (input once)")
 COLOR = dict(an.COLOR, gru1="#7a7a7a")
 MARKER = dict(an.MARKER, gru1="v")
 LS = {"gru1": (0, (3, 2))}
 EN = {2: "Sender tuple", 3: "Receiver tuple", 4: "both sequential"}
-ECOL = {4: "#666666", 2: "#1baf7a", 3: "#d98c00"}  # as fig_mix_delay
+ECOL = {4: "#666666", 2: "#1baf7a", 3: "#d98c00"}
 EMK = {4: "o", 2: "s", 3: "D"}
 CHANCE = float(np.mean([1 / n ** 2 for n in NS]))
 CM = 1 / 2.54
@@ -58,7 +40,6 @@ def out(s=""):
     LOG.append(s)
 
 
-# ---------------------------------------------------------------- sources
 def pn(grid, cond, gd, seeds=S20):
     return {s: f"{NEW}/{grid}/{cond}/delay{gd}_seed{s}.json" for s in seeds}
 
@@ -72,7 +53,6 @@ def c75(n, sn):
 
 
 def std(sn, n, gd, seeds=None, reward="all"):
-    """both sequential (standard game), game d gd >= 1"""
     if reward == "partial":
         g = "c75_part_d14" if gd <= 4 else "c75_part_d58"
     else:
@@ -81,7 +61,6 @@ def std(sn, n, gd, seeds=None, reward="all"):
 
 
 def cond(e, sn, n, gd, reset=False):
-    """action-space condition e (2 Sender tuple, 3 Receiver tuple, 4 both sequential) at game d gd"""
     rr = "rr_" if reset else ""
     if e == 4:
         return pn("c75_rr_seq", rr + c75(n, sn), gd) if reset else std(sn, n, gd)
@@ -95,7 +74,6 @@ def runs(paths):
 
 
 def pooled(fn):
-    """{(n, seed): run} over n = 4-7"""
     return {(n, s): r for n in NS for s, r in runs(fn(n)).items()}
 
 
@@ -137,8 +115,6 @@ def sender_handles(senders=ORDER):
 
 
 def bar_kw(sn, filled=True):
-    """bars: GRU and input-once GRU share the grey of fig_rq2_delay_nodots_gru1; the input-once GRU is drawn lighter with
-    a dashed edge (its line style in the line figures). Unfilled = hatched outline (no reset)."""
     if filled:
         return dict(color=COLOR[sn], alpha=0.5 if sn == "gru1" else 1.0, edgecolor=COLOR[sn],
                     ls="--" if sn == "gru1" else "-", lw=0.8)
@@ -156,12 +132,10 @@ def legend_below(fig, handles, ncol, bottom):
 
 
 def counts(rs_by):
-    """'a-b' range of run counts of a list of run dicts"""
     c = [len(x) for x in rs_by]
     return f"{min(c)}" if min(c) == max(c) else f"{min(c)}-{max(c)}"
 
 
-# ---------------------------------------------------------------- RQ1
 def rq1_action_space_delay():
     out("\n" + "=" * 100)
     out("rq1_action_space_delay: GRU Sender (as the 11/20 slide fig_mix_delay), columns n = 4-7, x = new d 0-3 "
@@ -191,7 +165,6 @@ def rq1_action_space_delay():
 
 
 def rq1_action_space_delay_by_sender():
-    """extra: the same three conditions for every Sender (n = 4-7 pooled), columns = Senders"""
     out("\n" + "=" * 100)
     out("rq1_action_space_delay_by_sender (extra): columns = five Senders, n = 4-7 pooled (80 runs per point), "
         "x = new d 0-3, mean ± 95% t")
@@ -279,7 +252,6 @@ def rq1_receiver_reset(D0):
 
 
 def level75(seen, unseen, n):
-    """as analysis.level with C = the number of training pairs (N75[n]) instead of n (n - 1)"""
     right = int(round(seen * N75[n]))
     if right >= 2:
         return 4 if unseen >= .5 else 3
@@ -407,14 +379,13 @@ def rq1_partial_reward():
         save(fig, "rq1_partial_reward")
 
 
-# ---------------------------------------------------------------- RQ2
 def n12_src(n, sn, gd):
     return pn("cov_n", f"covmp_n{n}k2N12_{GN[sn]}", gd)
 
 
 def k_src(K, N, sn, gd):
     if K == 2:
-        return n12_src(4, sn, gd) if N == 12 else std(sn, 4, gd, S20)  # n = 4, N = 12 is 75 %: the same split
+        return n12_src(4, sn, gd) if N == 12 else std(sn, 4, gd, S20)
     if N == 12:
         return pn("cov_k", f"covmp_n4k{K}N12_{GN[sn]}", gd)
     return pn("c75_k_d2" if gd == 2 else "e3_cov", f"covmp_n4k{K}N{N}_{GN[sn]}", gd)
@@ -487,13 +458,10 @@ def rq2():
     rq2_fig("rq2_k_combined", [("12 training items",) + fixed_k, ("coverage 75%",) + cov_k])
 
 
-# ---------------------------------------------------------------- RQ3
 GEO_S = ("linear", "spec", "orth")
 
 
 def geometry_runs():
-    """per succeeded run (seen >= .9) of the linear-state Senders, n = 4, 5, new d 0-2: per step t = 0 .. 2 gd - 1 the
-    mean |cos| of (ingredient difference, goal difference) pairs and the mean norms (tankyu/figs/lib/geometry.py)"""
     from tankyu.figs.lib.geometry import RANDOM_COS, geometry
     R, miss = [], []
     for sn in GEO_S:
@@ -615,7 +583,6 @@ def rq3_probe_action_space(D0):
         save(fig, "rq3_probe_action_space")
 
 
-# ---------------------------------------------------------------- tables
 JA = {"gru": "GRU", "gru1": "GRU（入力1回）", "linear": "線形", "spec": "非拡大線形", "orth": "直交"}
 
 

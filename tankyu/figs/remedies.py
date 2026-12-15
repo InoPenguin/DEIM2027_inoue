@@ -1,17 +1,3 @@
-"""Receiver reset at d = 0-3 (rq1_remedies_v2) and paired (per-seed) differences between Senders (2026-12-03; reads
-runs only, no training).
-
-    python -m tankyu.figs.remedies [--out Graph/build/allornothing/paired]
-
-Runs: both sequential, coverage 75 % (K = 2, n = 4-7, N = 12 / 19 / 27 / 37, B.3 split fixed by the seed), seeds 1-20.
-  no reset    c75_seq_d13 / c75_seq_d4 (= rq1_action_space_delay_by_sender, both sequential)
-  reset       c75_rr_seq (--receiver_reset_every 2500: Receiver and its Adam re-initialised after updates 2500, 5000,
-              7500), game d 1-4 = new d 0-3, the same conditions and seeds as without reset
-  partial     c75_part_d14 / c75_part_d58 (the right half of rq1_remedies, unchanged)
-Pairs: a run is identified by (n, seed); two conditions are paired on the (n, seed) present in both. Same seed = same
-training / evaluation split, so the difference removes the split's effect. Mean difference [95 % t interval] (pairs);
-"†" = the interval contains 0. Writes rq1_remedies_v2.png / .pdf and paired.md.
-"""
 import argparse
 import os
 
@@ -125,7 +111,6 @@ def remedies_v2(out_dir):
         hs += [Line2D([], [], color="#444444", ls="--", marker="o", mfc="white", ms=3.5, lw=1.3,
                       label="no reset / all-or-nothing"),
                Line2D([], [], color="#444444", ls="-", marker="o", ms=3.5, lw=1.3, label="with reset / partial reward")]
-        # GRU (input once) keeps its dashed style in both; with reset = filled markers, no reset = open markers
         fig.legend(handles=hs, loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, -0.02),
                    handlelength=2.0, columnspacing=0.9)
         fig.subplots_adjust(left=0.08, right=0.99, top=0.93, bottom=0.25)

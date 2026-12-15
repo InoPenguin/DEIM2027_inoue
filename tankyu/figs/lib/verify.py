@@ -1,12 +1,3 @@
-"""Same-seed re-runs of a subset of the paper's toy runs with tankyu/toy/game.py, compared with the original run JSONs.
-
-    python -m tankyu.figs.lib.verify --orig <original results root> [--root results/verify_toy] [--compare_only]
-
-The subset covers every grid, every Sender, K = 2-5, all three held-out rules, the four optimizers and the entropy
-grids. A run matches when the learning curve, the rewarded episodes of every update, the training / held-out tasks,
-the final seen / unseen accuracies (greedy and sampled), the greedy messages, topsim and the positional probe are
-identical, and the interaction share (stored by the original K = 2 script only) agrees to 1e-9.
-Writes <root>/verify_report.txt. Run via qsub (scripts/verify_toy.sh)."""
 import argparse
 import json
 import os
@@ -33,7 +24,6 @@ SUBSET = (
 
 
 def norm(r):
-    """The fields compared, in one format for the original scripts (signaling.py stores per-Sender lists) and game.py."""
     lst = lambda v: v[-1] if isinstance(v, list) else v
     topsim = r["topsim"]
     out = {"seen": r["seen"]["both"], "unseen": r["unseen"]["both"], "seen_sampled": r["seen"]["both_sampled"],

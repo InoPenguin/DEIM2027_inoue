@@ -1,101 +1,3 @@
-"""Delayed signaling game (toy model of the paper) with K task attributes and an every-step Receiver.
-
-Game
-  * task = (a_1, ..., a_K), each value in 0..n-1. The Sender sees the concatenated one-hots; the Receiver sees none.
-  * The Sender emits one of V symbols per step (V = n in every paper run). The Receiver sees the symbol sent at step t
-    from step t + 1 on (a start token at step 0).
-  * The Receiver acts at EVERY step 1..T, T = K * d (n actions per step). Attribute j occupies steps (j-1)d+1 .. jd:
-    the right action is 0 ("walk") on its first d - 1 steps and the attribute's value on its last step. Any wrong step
-    makes that attribute wrong. After phase j the Receiver also sees what it has done so far (value / not yet / junk).
-  * One shared reward: 1 only if every attribute is right. The episode ends at T whatever happened.
-  * Independent Sender and Receiver, REINFORCE with a batch-mean baseline + entropy bonus (coefficient --entropy),
-    one optimizer each (--optimizer, --lr), batch 256, 10,000 updates.
-
-No-delay game (--delay 0; ZeroDelayReceiver, added 2026-11-17)
-  * The Sender is unchanged and emits K symbols (the message length of d = 1).
-  * The Receiver reads the whole message first (start token, m_1, ..., m_K: the same GRU and inputs as the every-step
-    Receiver, with its 'done so far' / previous-action inputs held at "none") and then outputs all K actions at once,
-    one n-way head per attribute on the final state. There are no walk steps and no step at which it acts on a part of
-    the message.
-  * Reward, held-out tasks, vocabulary and training are those of the delayed game.
-
-Mixed games (--receiver, added 2026-11-20; K = 2 bridge between the no-delay game and the delayed game, d >= 1)
-  * --receiver joint (Sender delayed, Receiver tuple): the Sender emits one symbol per step over T = K d steps as in
-    the delayed game; the Receiver is the ZeroDelayReceiver: it reads all T symbols and outputs the K actions at once at
-    step T (no walk steps). At d = 1 this is the d = 0 game exactly (same message length K, same Receiver).
-  * --receiver step_tuple (Sender tuple, Receiver delayed): the Sender emits K symbols (m_1, ..., m_K) as one message
-    at step 0 (use --sender grut for a message drawn at once); the every-step Receiver (TupleStepReceiver) sees the
-    whole tuple at step 1 only (K symbol slots, all "none" at every other step) and acts at steps 1..T = K d with the
-    walk steps of the delayed game, so it has to keep the message in memory for up to T - 1 steps.
-  * --receiver tuple_walk (both tuple, 2026-11-23): Sender as step_tuple; TupleWalkReceiver: the walk steps of the
-    delayed game at the same steps (T = K d), no action at the per-phase decision steps, all K values at once at T.
-  * --receiver auto (default): ZeroDelayReceiver at d = 0, the every-step Receiver otherwise (unchanged).
-
-Learning rules (--algo, --gamma; added 2026-11-18). Clock: the Sender emits at steps 0..T-1, the Receiver acts at steps
-1..T (d = 0: its one joint decision at step T = K), and the one reward R arrives at step T.
-  * reinforce, --gamma 1 (default): the original rule; every log-prob is weighted by R - mean_batch(R).
-  * reinforce, --gamma < 1: the action at step t is weighted by G_t - mean_batch(G_t) = gamma^(T-t) (R - mean(R))
-    (the batch-mean baseline of G_t, as in the original rule). The entropy bonus is not discounted.
-  * a2c: each agent gets a value head (ValueHead: an MLP on its own policy state, detached, so the policy networks get
-    only the actor gradient); advantages by GAE (--gamma, --gae_lambda) over that agent's action steps; loss = actor +
-    --value_coef x MSE(V, A + V) - entropy bonus, in the agent's own optimizer.
-
-Held-out tasks (--holdout)
-  diag        K = 2 only: (k, (k + 2) mod n), n of the n^2 tasks
-  sum         sum_j a_j = 0 (mod n): n^(K-1) of the n^K tasks
-  sum_subset  held-out = "sum"; training = --n_train of the other tasks, every value equally often, no attribute a
-              function of the others (drawn per seed); the unused tasks are scored as "unseen_all"
-  fixed_n     training = --n_train tasks drawn per (seed, n, K, n_train) -- the same for every Sender and d -- with every
-              value of every attribute in it and the counts of each attribute's values as equal as possible
-              (floor or ceil of n_train / n); held-out = ALL the other tasks (added 2026-11-17)
-  fixed_n_mp  fixed_n plus: every attribute has >= 1 minimal pair (two training tasks differing only in it) (2026-11-18)
-  none        no held-out task: training and evaluation on all n^K tasks; the default for K = 1 (2026-11-19). The
-              unseen accuracy, the probe's unseen part and the curve's "unseen" are null; topsim is 0 for K = 1 (every
-              pair of distinct tasks differs in the one attribute, so the rank correlation is undefined)
-
-Single attribute (--n_attr 1, 2026-11-19): the same game with one phase. Message length d (d = 0: 1 symbol), the
-Receiver acts at steps 1..d (walk on 1..d-1, the value at d) and has no 'done so far' input; the Sender's input is the
-n-way one-hot of the value. Everything else (vocabulary V = n, hidden 64, REINFORCE, Adam, entropy, batch, updates) is
-the K = 2 setting.
-
-Senders (--sender)
-  gru     GRU over [task embedding; previous symbol]
-  linear  h_0 = W x, h_{t+1} = A h_t, logits_t = U h_t + c (A unconstrained, initialised 0.95 x orthogonal)
-  spec    the same with the spectral norm of A held at 1 (non-expansive linear)
-  orth    the same with A orthogonal (torch orthogonal parametrization)
-  gru1    input-once GRU: h_0 = W x and logits_t = U h_t + c as the linear Senders, h_{t+1} = GRUCell(no input, h_t)
-          (added 2026-11-16; not one of the original runs)
-  grut    tuple GRU: the GRU Sender with its previous-symbol input held at the start token, so the symbols of a message
-          are drawn independently given the task (the message is a tuple, not a sequence conditioned on its own
-          symbols). Same parameters, initialisation and random draws as gru (added 2026-11-20 for d = 0)
-
-Receiver cell (--receiver_cell, added 2026-11-30)
-  gru     (default) the Receiver's state is a GRUCell over its per-step inputs (unchanged)
-  orth    orthogonal linear Receiver, the mirror of the orthogonal Sender: z_0 = V u_0, z_t = B z_{t-1} + V u_t,
-          logits = H_j z_t + c_j (the unchanged per-phase heads), B orthogonal (torch orthogonal parametrization,
-          orthogonal init), V linear without bias, no non-linearity; u_t = the GRU Receiver's inputs (symbol one-hot,
-          'done so far', own previous action). The logits at step t are a sum of one term per input step,
-          sum_k H_j B^(t-k) V u_k + c_j: every symbol read adds its own contribution (additive reading).
-  linear  the same with B unconstrained (init 0.95 x orthogonal); spec: spectral norm of B held at 1
-  Works with every --receiver (the cell replaces the GRUCell; inputs, heads, game and training are unchanged).
-
-Novelty bonus of the Receiver (--intrinsic, added 2026-12-02; every-step Receiver, d >= 1, undiscounted REINFORCE)
-  * ellip: b_t = phi_t^T C^-1 phi_t, phi_t = the Receiver cell's state z_t / h_t (detached), C = lambda I + S, S = sum
-    of phi phi^T of every state so far (decayed by --int_decay per update); the bonus of a batch uses C before it.
-    ellip_ep: C restarts in every episode (E3B). count: 1 / sqrt(N + 1) of the prefix (m_1, a_1, ..., m_t).
-  * The Receiver's action at step t gets beta * b_{t+1} (the state it leads to; nothing for the last action); its
-    return = R + the intrinsic rewards-to-go, baseline = the batch mean per step. The Sender keeps R - mean(R).
-  * --intrinsic none (default) runs the code path above unchanged; the JSON gets "intrinsic_log" (mean extrinsic /
-    intrinsic return and the bonus per step position, per --eval_every window) otherwise.
-
-Each run writes one JSON (seen / unseen accuracy, topographic similarity, positional probe, interaction share, learning
-curve, rewarded episodes per update) and, with --save_models, the state dicts next to it (<out>.pt).
-
-This module merges the two scripts the paper's runs were made with (tankyu/toy/signaling.py --receiver_action seq for
-K = 2 / diag, tankyu/toy/signaling3.py otherwise, tankyu2026 working tree of 2026-11-15). Parameter creation, the order of
-random draws and the final evaluations are kept, so a run with the same arguments reproduces the original run exactly
-(tankyu/figs/lib/verify.py checks this against the original JSONs).
-"""
 import argparse
 import itertools
 import json
@@ -106,10 +8,9 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-import torch.nn.utils.parametrize  # noqa: F401  (parametrize.cached in play)
+import torch.nn.utils.parametrize
 
 SENDERS = ("gru", "linear", "spec", "orth", "gru1", "grut")
-# names the original scripts stored in args["sender_arch"]
 ARCH_NAME = {"gru": "gru", "linear": "stateful_linear_nofb", "spec": "stateful_linear_spec_nofb",
              "orth": "stateful_linear_orth_nofb"}
 OPTIMIZERS = {
@@ -125,7 +26,6 @@ def attr_names(K):
     return {1: ["ing"], 2: ["ing", "goal"], 3: ["material", "cook", "goal"]}.get(K, [f"a{j}" for j in range(K)])
 
 
-# ---------------------------------------------------------------- task split
 def task_split(n, K, holdout):
     tasks = list(itertools.product(range(n), repeat=K))
     if holdout == "none":
@@ -141,8 +41,6 @@ def task_split(n, K, holdout):
 
 
 def split_penalty(train, test):
-    """0 iff the training tasks are distinct, disjoint from the held-out ones and no attribute is a function of the
-    others (for every j two training tasks differ only in attribute j)."""
     K = len(train[0])
     pen = len(train) - len(set(train)) + len(test) - len(set(test)) + len(set(train) & set(test))
     for j in range(K):
@@ -154,8 +52,6 @@ def split_penalty(train, test):
 
 
 def sum_subset_split(n, K, n_train, rng, max_iter=200000):
-    """Held-out = the "sum" set; n_train training tasks from the rest with balanced values, then random within-column
-    swaps that never raise split_penalty."""
     _, test = task_split(n, K, "sum")
     assert n_train % n == 0 and n_train <= n ** K - len(test)
     while True:
@@ -175,20 +71,11 @@ def sum_subset_split(n, K, n_train, rng, max_iter=200000):
 
 
 def no_pair_attrs(train):
-    """Attributes j with no minimal pair on the training tasks: no two of them differ only in attribute j (j is then a
-    function of the other attributes on the training set)."""
     K = len(train[0])
     return [j for j in range(K) if len({t[:j] + t[j + 1:] for t in train}) == len(train)]
 
 
 def fixed_n_split(n, K, n_train, rng, max_iter=200000, min_pair=False, info=None):
-    """n_train distinct training tasks; each attribute's column holds every value floor(n_train / n) times plus
-    n_train mod n distinct values once more (drawn), shuffled; duplicate tasks are removed by within-column swaps
-    (which keep every column's counts). Held-out = all the other n^K - n_train tasks.
-    min_pair (holdout fixed_n_mp, 2026-11-18): also every attribute has >= 1 minimal pair on the training tasks; while
-    some attribute has none, the within-column swaps go on (accepted if duplicates + attributes without a pair do not
-    rise). A draw that already satisfies it is returned unchanged, so it equals the fixed_n split. Column counts are
-    kept by every swap. info (dict): gets 'restarts' (fresh draws after the first) and 'swaps_for_pairs'."""
     assert n <= n_train < n ** K
     restarts = -1
     while True:
@@ -235,7 +122,6 @@ def fixed_n_split(n, K, n_train, rng, max_iter=200000, min_pair=False, info=None
 
 
 def msg_steps(ends):
-    """Message length: T = K d for the delayed game, K for d = 0 (ends = [0] * K)."""
     return ends[-1] if ends[-1] > 0 else len(ends)
 
 
@@ -244,9 +130,7 @@ def onehot_tasks(tasks, n):
     return torch.cat([F.one_hot(t[:, j], n) for j in range(t.shape[1])], 1).float(), t
 
 
-# ---------------------------------------------------------------- agents
 class Sender(nn.Module):
-    """GRU Sender: the task embedding and its own previous symbol enter at every step."""
 
     def __init__(self, n_in, vocab, hidden, feedback=True):
         super().__init__()
@@ -256,14 +140,13 @@ class Sender(nn.Module):
         self.head = nn.Linear(hidden, vocab)
 
     def forward(self, task_onehot, steps, greedy=False):
-        """Returns symbols (B, steps), log-prob sum (B,), entropy sum (B,); self.last_logprobs = per-step logits."""
         B = task_onehot.shape[0]
         e = torch.tanh(self.embed(task_onehot))
         h = e
         prev = torch.zeros(B, self.vocab + 1)
-        prev[:, -1] = 1  # start token
+        prev[:, -1] = 1
         out, logp, ent, lps = [], torch.zeros(B), torch.zeros(B), []
-        slp, shs = [], []  # per-step log-probs and policy states (discounted REINFORCE / A2C)
+        slp, shs = [], []
         for _ in range(steps):
             h = self.cell(torch.cat([e, prev], 1), h)
             dist = torch.distributions.Categorical(logits=self.head(h))
@@ -274,17 +157,14 @@ class Sender(nn.Module):
             shs.append(h)
             out.append(s)
             lps.append(dist.logits)
-            if self.feedback:  # grut: prev stays the start token
+            if self.feedback:
                 prev = F.one_hot(s, self.vocab + 1).float()
         self.step_logp, self.step_h = torch.stack(slp, 1), torch.stack(shs, 1)
-        self.last_logprobs = torch.stack(lps, 1)  # (B, steps, V)
+        self.last_logprobs = torch.stack(lps, 1)
         return torch.stack(out, 1), logp, ent
 
 
 class LinearSender(nn.Module):
-    """Linear-state Sender: h_0 = W x, logits_t = U h_t + c, h_{t+1} = A h_t. The task enters once; no clock, no
-    feedback of its own symbols. kind: linear (A free, init 0.95 x orthogonal), spec (spectral norm of A = 1),
-    orth (A orthogonal)."""
 
     def __init__(self, n_in, vocab, hidden, kind):
         super().__init__()
@@ -306,9 +186,9 @@ class LinearSender(nn.Module):
     def forward(self, task_onehot, steps, greedy=False):
         B = task_onehot.shape[0]
         h = self.embed(task_onehot)
-        Aw = self.A.weight  # a parametrized weight is rebuilt on every access: once per forward
+        Aw = self.A.weight
         out, logp, ent, lps = [], torch.zeros(B), torch.zeros(B), []
-        slp, shs = [], []  # per-step log-probs and policy states (discounted REINFORCE / A2C)
+        slp, shs = [], []
         for _ in range(steps):
             dist = torch.distributions.Categorical(logits=self.head(h))
             s = dist.probs.argmax(1) if greedy else dist.sample()
@@ -325,10 +205,6 @@ class LinearSender(nn.Module):
 
 
 class InputOnceGRUSender(nn.Module):
-    """Input-once GRU Sender: the input conditions of the linear Senders with the GRU's non-linear state update.
-    h_0 = W x (linear, no bias), logits_t = U h_t + c (one read-out for every step), h_{t+1} = GRUCell(h_t) with no
-    input: neither the task nor its own previous symbol enters after h_0. The GRUCell is given a constant zero input
-    of width 1, so its input weights never act (and get zero gradient) and its input biases act as gate biases."""
 
     def __init__(self, n_in, vocab, hidden):
         super().__init__()
@@ -342,7 +218,7 @@ class InputOnceGRUSender(nn.Module):
         h = self.embed(task_onehot)
         zero = torch.zeros(B, 1)
         out, logp, ent, lps = [], torch.zeros(B), torch.zeros(B), []
-        slp, shs = [], []  # per-step log-probs and policy states (discounted REINFORCE / A2C)
+        slp, shs = [], []
         for _ in range(steps):
             dist = torch.distributions.Categorical(logits=self.head(h))
             s = dist.probs.argmax(1) if greedy else dist.sample()
@@ -359,8 +235,6 @@ class InputOnceGRUSender(nn.Module):
 
 
 class LinearCell(nn.Module):
-    """Receiver cell of --receiver_cell orth / linear / spec: h' = B h + V u (no bias, no non-linearity), B orthogonal /
-    free (init 0.95 x orthogonal) / spectral norm 1, as the linear Senders' A. Same call as nn.GRUCell(u, h)."""
 
     def __init__(self, n_in, hidden, kind):
         super().__init__()
@@ -399,8 +273,6 @@ def make_sender(kind, n_in, vocab, hidden):
 
 
 class Receiver(nn.Module):
-    """Every-step Receiver over K phases. Inputs per step: symbol (V + start), one (n + 2)-way 'done so far' input per
-    non-final attribute, own previous action (n + none). One n-way head per phase."""
 
     def __init__(self, n, K, vocab, hidden, cell="gru"):
         super().__init__()
@@ -409,8 +281,6 @@ class Receiver(nn.Module):
         self.heads = nn.ModuleList([nn.Linear(hidden, n) for _ in range(K)])
 
     def forward(self, symbols, ends, greedy=False):
-        """ends: last step of each phase. Returns (B, K) decoded values (-1 = a wrong walk step), log-prob sum, entropy
-        sum."""
         B, n, T = symbols.shape[0], self.n, ends[-1]
         starts = [1] + [e + 1 for e in ends[:-1]]
         h = torch.zeros(B, self.hidden)
@@ -419,7 +289,7 @@ class Receiver(nn.Module):
         logp, ent = torch.zeros(B), torch.zeros(B)
         out = []
         walk_ok, val, j = torch.ones(B, dtype=torch.bool), torch.zeros(B, dtype=torch.long), 0
-        slp, shs, lgs, acts = [], [], [], []  # one per action, at steps t = 1..T
+        slp, shs, lgs, acts = [], [], [], []
         for t in range(T + 1):
             seen = self.observe(symbols, t)
             h = self.cell(torch.cat([seen] + held + [last], 1), h)
@@ -448,20 +318,16 @@ class Receiver(nn.Module):
                 if j < self.K - 1:
                     held[j] = F.one_hot(torch.where(v >= 0, v, torch.full_like(v, n + 1)), n + 2).float()
         self.step_logp, self.step_h, self.step_t = torch.stack(slp, 1), torch.stack(shs, 1), list(range(1, T + 1))
-        self.step_a = torch.stack(acts, 1)  # (B, T) actions at steps 1..T (--intrinsic count)
-        self.phase_logits = [lgs[e - 1] for e in ends]  # (B, n) log-probs of each attribute's decision
+        self.step_a = torch.stack(acts, 1)
+        self.phase_logits = [lgs[e - 1] for e in ends]
         return torch.stack(out, 1), logp, ent
 
     def observe(self, symbols, t):
-        """Symbol input at step t: m_t (the symbol sent at step t - 1), the start token at step 0."""
         B = symbols.shape[0]
         return F.one_hot(symbols[:, t - 1] if t > 0 else torch.full((B,), self.vocab), self.vocab + 1).float()
 
 
 class TupleStepReceiver(Receiver):
-    """Every-step Receiver for a tuple message (--receiver step_tuple): the symbol input is K slots, each a (V + 1)-way
-    one-hot; at step 1 they hold m_1, ..., m_K, at every other step (0, 2, ..., T) all K are "none" (index V). Walk
-    steps, 'done so far' and previous-action inputs, heads and reward as the every-step Receiver."""
 
     def __init__(self, n, K, vocab, hidden, cell="gru"):
         nn.Module.__init__(self)
@@ -478,12 +344,6 @@ class TupleStepReceiver(Receiver):
 
 
 class TupleWalkReceiver(TupleStepReceiver):
-    """Both-tuple delayed Receiver (--receiver tuple_walk, 2026-11-23): input as TupleStepReceiver (the tuple m_1..m_K at
-    step 1, "none" otherwise), steps 1..T = K d as the delayed game; the walk steps are those of the delayed game (phase
-    j's first d - 1 steps, head j, right action 0), but the per-phase decision steps ends[j] < T carry no action, and at
-    step T all K values are output at once (head j on the final state). Attribute j is right iff phase j's walks were
-    all 0 and value j is right (as the delayed game). 'done so far' stays "none"; previous action = "none" after a step
-    without action. Same parameters / initialisation as TupleStepReceiver."""
 
     def forward(self, symbols, ends, greedy=False):
         B, n, K, T = symbols.shape[0], self.n, self.K, ends[-1]
@@ -500,7 +360,7 @@ class TupleWalkReceiver(TupleStepReceiver):
             if t == 0:
                 continue
             j = next(i for i in range(K) if t <= ends[i])
-            if t < ends[j]:  # walk step of phase j (t >= starts[j])
+            if t < ends[j]:
                 dist = torch.distributions.Categorical(logits=self.heads[j](h))
                 a = dist.probs.argmax(1) if greedy else dist.sample()
                 lp = dist.log_prob(a)
@@ -508,10 +368,10 @@ class TupleWalkReceiver(TupleStepReceiver):
                 slp.append(lp); shs.append(h); times.append(t)
                 walk_ok[j] = walk_ok[j] & (a == 0)
                 last = F.one_hot(a, n + 1).float()
-            elif t < T:  # phase j's decision step in the delayed game: no action here
+            elif t < T:
                 last = none
         out, lgs, lpT = [], [], torch.zeros(B)
-        for j in range(K):  # the joint decision at step T
+        for j in range(K):
             dist = torch.distributions.Categorical(logits=self.heads[j](h))
             a = dist.probs.argmax(1) if greedy else dist.sample()
             lp = dist.log_prob(a)
@@ -526,9 +386,6 @@ class TupleWalkReceiver(TupleStepReceiver):
 
 
 class ZeroDelayReceiver(Receiver):
-    """No-delay Receiver (d = 0): the every-step Receiver's GRU and heads (same parameters, same initialisation), run
-    over the whole message (start token, m_1, ..., m_K; the 'done so far' and previous-action inputs stay "none"), then
-    all K actions at once from the final state, one head per attribute."""
 
     def forward(self, symbols, ends, greedy=False):
         B, n, K = symbols.shape[0], self.n, self.K
@@ -546,25 +403,18 @@ class ZeroDelayReceiver(Receiver):
             out.append(a)
             lgs.append(dist.logits)
         self.phase_logits = lgs
-        # the K actions are one decision at step K (after reading m_K)
         self.step_logp, self.step_h, self.step_t = logp[:, None], h[:, None], [symbols.shape[1]]
         return torch.stack(out, 1), logp, ent
 
 
-# ---------------------------------------------------------------- novelty bonus of the Receiver (--intrinsic, 2026-12-02)
 class EllipticalBonus:
-    """Elliptical novelty bonus on the Receiver's recurrent state phi = z (detached): b = phi^T C^-1 phi.
-    Global (--intrinsic ellip): C = lambda I + S, S = sum of phi phi^T over every state seen so far; the bonus of a batch
-    uses C before the batch, then S <- decay * S + sum over the batch (all steps). lambda I is not decayed.
-    Episodic (--intrinsic ellip_ep, as E3B): C restarts at lambda I in every episode; the state at step t is scored
-    against the earlier states of its own episode (Sherman-Morrison updates, one C per episode)."""
 
     def __init__(self, dim, lam, decay, episodic):
         self.lam, self.decay, self.episodic = lam, decay, episodic
         self.S = torch.zeros(dim, dim, dtype=torch.float64)
 
     def __call__(self, phi):
-        phi = phi.detach().double()  # (B, m, D)
+        phi = phi.detach().double()
         Bn, m, D = phi.shape
         eye = torch.eye(D, dtype=torch.float64)
         if self.episodic:
@@ -585,9 +435,6 @@ class EllipticalBonus:
 
 
 class CountBonus:
-    """Count bonus on the Receiver's history (--intrinsic count): the state at step t is keyed by its prefix (m_1, a_1,
-    m_2, ..., a_{t-1}, m_t) (symbols read, own actions); b = 1 / sqrt(N + 1), N = visits before this batch; then the
-    batch's visits are added. Novelty of whole combinations, the baseline of the elliptical bonus's novelty of parts."""
 
     def __init__(self, base, T):
         self.base, self.N = base, {}
@@ -595,7 +442,7 @@ class CountBonus:
 
     def __call__(self, syms, acts):
         Bn, T = acts.shape
-        s, a = syms.numpy().astype(np.int64) + 1, acts.numpy().astype(np.int64) + 1  # digits 1..base-1: lengths differ
+        s, a = syms.numpy().astype(np.int64) + 1, acts.numpy().astype(np.int64) + 1
         key, keys = np.zeros(Bn, dtype=np.int64), []
         for t in range(T):
             key = key * self.base + s[:, t]
@@ -610,17 +457,12 @@ class CountBonus:
 
 
 def intrinsic_returns(b, beta):
-    """Bonus b (B, T) of the states z_1..z_T -> intrinsic reward of the action at step t = beta * b(z_{t+1}) (the state
-    its action leads to; none for the last action) and the undiscounted rewards-to-go of each action (B, T)."""
     r = torch.zeros_like(b)
     r[:, :-1] = beta * b[:, 1:]
     return r, r.flip(1).cumsum(1).flip(1)
 
 
 class ValueHead(nn.Module):
-    """A2C value function of one agent: a small MLP on the agent's own policy state h_t, DETACHED (the value loss
-    trains only this head, so the policy network -- e.g. the orthogonal Sender's W, A, U -- gets exactly the actor
-    gradient it gets under REINFORCE, with the advantage replaced)."""
 
     def __init__(self, hidden, width=64):
         super().__init__()
@@ -631,14 +473,10 @@ class ValueHead(nn.Module):
 
 
 def step_coefs(times, T, gamma):
-    """gamma^(T - t) for actions at steps t (the one reward R arrives at step T, after the last action)."""
     return torch.tensor([gamma ** (T - t) for t in times])
 
 
 def gae(values, times, R, T, gamma, lam):
-    """GAE over one agent's actions at (possibly irregular) steps times[0] < ... (reward R at step T): delta_i =
-    gamma^(t_{i+1} - t_i) V_{i+1} - V_i (last: gamma^(T - t_m) R - V_m), A_i = delta_i + (gamma lam)^(t_{i+1} - t_i)
-    A_{i+1}. Returns advantages and value targets A + V (both detached), (B, m)."""
     V = values.detach()
     m = V.shape[1]
     adv = torch.zeros_like(V)
@@ -655,26 +493,21 @@ def gae(values, times, R, T, gamma, lam):
     return adv, adv + V
 
 
-# ---------------------------------------------------------------- play / evaluation
 def play(sender, receiver, tasks, n, ends, greedy=False, r_greedy=None):
     x, t = onehot_tasks(tasks, n)
     syms, s_logp, s_ent = sender(x, getattr(receiver, "msg_len", None) or msg_steps(ends), greedy=greedy)
-    with torch.nn.utils.parametrize.cached():  # a parametrized B (--receiver_cell orth / spec) is built once per call
+    with torch.nn.utils.parametrize.cached():
         vals, r_logp, r_ent = receiver(syms, ends, greedy=greedy if r_greedy is None else r_greedy)
     return dict(ok=vals == t, s_logp=s_logp, s_ent=s_ent, r_logp=r_logp, r_ent=r_ent, t=t, syms=syms)
 
 
 def stage_returns(times, ends, r, strict):
-    """Per-phase rewards r (B, K), phase j's reward at step ends[j] (--reward stage). Return of an action at step t =
-    the sum of the rewards it can still affect: phases with ends[j] >= t (Receiver actions, strict=False) or
-    ends[j] > t (Sender symbols, sent at t and read at t + 1, strict=True). -> (B, len(times)), undiscounted."""
-    m = torch.tensor([[float(e > t if strict else e >= t) for t in times] for e in ends])  # (K, steps)
+    m = torch.tensor([[float(e > t if strict else e >= t) for t in times] for e in ends])
     return r @ m
 
 
 def evaluate(sender, receiver, tasks, n, ends, samples=200):
-    """Greedy accuracy (all attributes right = "both", and per attribute), then all-right with sampled actions."""
-    if not tasks:  # --holdout none: no held-out task
+    if not tasks:
         return None
     res = {}
     with torch.no_grad():
@@ -688,8 +521,6 @@ def evaluate(sender, receiver, tasks, n, ends, samples=200):
 
 
 def topsim(sender, n, K, steps):
-    """Spearman correlation between the Hamming distance of the greedy messages and the number of differing attributes,
-    over all pairs of the n^K tasks."""
     from scipy.stats import spearmanr
     tasks = list(itertools.product(range(n), repeat=K))
     with torch.no_grad():
@@ -703,7 +534,6 @@ def topsim(sender, n, K, steps):
 
 
 def positional_probe(sender, train, test, n, K, steps, vocab, samples=200, alpha=0.5):
-    """Per attribute, naive Bayes over (position, symbol) fit on sampled messages of SEEN tasks, applied to unseen."""
     with torch.no_grad():
         xs, ts = onehot_tasks(train * samples, n)
         ms, _, _ = sender(xs, steps)
@@ -726,8 +556,6 @@ def positional_probe(sender, train, test, n, K, steps, vocab, samples=200, alpha
 
 
 def interaction_share(sender, train, n, steps):
-    """Non-additivity of the Sender on SEEN tasks: along the greedy message, the per-position logits centred over
-    symbols are fit by sum_j a_j[x_j] + c (least squares); residual SS / total SS (0 = additive in the attributes)."""
     with torch.no_grad():
         sender(onehot_tasks(train, n)[0], steps, greedy=True)
         L = sender.last_logprobs.numpy()
@@ -740,8 +568,7 @@ def interaction_share(sender, train, n, steps):
     return float(res / tot) if tot > 1e-12 else 0.0
 
 
-# ---------------------------------------------------------------- training
-def reinit(module):  # as in tankyu2026/tankyu/toy/signaling.py
+def reinit(module):
     for m in module.modules():
         if hasattr(m, "reset_parameters") and m is not module:
             m.reset_parameters()
@@ -770,11 +597,6 @@ def main(argv=None):
     p.add_argument("--optimizer", choices=list(OPTIMIZERS), default="adam")
     p.add_argument("--lr", type=float, default=1e-3)
     p.add_argument("--entropy", type=float, default=0.01)
-    # reward content and Receiver training (2026-11-22, report_1122). all = 1 iff every attribute right (the original);
-    # partial = fraction of attributes right, at the last step; stage = attribute j's 1/K at the step of its decision
-    # (every action / symbol learns from the rewards after it, undiscounted, baseline = batch mean per step; d >= 1).
-    # --receiver_loss ce: the Receiver decides greedily and is trained by per-attribute cross-entropy (no sampling);
-    # the Sender (REINFORCE) gets reward = -(sum of the Receiver's per-attribute cross-entropy). d = 0 or d = 1.
     p.add_argument("--reward", choices=["all", "partial", "stage"], default="all")
     p.add_argument("--receiver_loss", choices=["reinforce", "ce"], default="reinforce")
     p.add_argument("--algo", choices=["reinforce", "a2c"], default="reinforce",
@@ -786,16 +608,11 @@ def main(argv=None):
     p.add_argument("--eval_every", type=int, default=500)
     p.add_argument("--out", required=True)
     p.add_argument("--save_models", action="store_true", help="also write <out>.pt (state dicts)")
-    # Receiver reset, ported from tankyu2026/tankyu/toy/signaling.py (2026-11-21): every R updates, reinitialise every
-    # submodule of the Receiver (reset_parameters) and rebuild its optimizer; at most --receiver_reset_max times and
-    # never in the last full interval (10,000 updates, R = 2500 -> resets at 2500 / 5000 / 7500). Sender untouched.
     p.add_argument("--receiver_reset_every", type=int, default=0)
     p.add_argument("--receiver_reset_max", type=int, default=6)
     p.add_argument("--save_every", type=int, default=0,
                    help="with --save_models: also keep the state dicts every N updates in <out>.pt ('checkpoints'); "
                         "no random draws, so the run is unchanged")
-    # novelty bonus of the Receiver (2026-12-02): reward of the Receiver's action at step t += beta * b(z_{t+1}); the
-    # Sender's reward is unchanged. none = the code path above, unchanged.
     p.add_argument("--intrinsic", choices=["none", "ellip", "ellip_ep", "count"], default="none",
                    help="ellip: phi^T C^-1 phi on the Receiver cell's state (C over all states so far); ellip_ep: C per "
                         "episode (E3B); count: 1/sqrt(N) of the (symbols, own actions) prefix")
@@ -806,15 +623,15 @@ def main(argv=None):
     K, n = args.n_attr, args.n
     V = args.vocab or n
     holdout = args.holdout or {1: "none", 2: "diag"}.get(K, "sum")
-    ends = [(j + 1) * args.delay for j in range(K)]  # d = 0: [0] * K
+    ends = [(j + 1) * args.delay for j in range(K)]
     T = msg_steps(ends)
 
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
     rng = np.random.default_rng(args.seed)
-    if holdout == "sum_subset":  # own RNG: the training streams are untouched
+    if holdout == "sum_subset":
         train, test = sum_subset_split(n, K, args.n_train, np.random.default_rng([args.seed, 20261113]))
-    elif holdout in ("fixed_n", "fixed_n_mp"):  # own RNG, independent of Sender and d: same split per seed
+    elif holdout in ("fixed_n", "fixed_n_mp"):
         split_info = {}
         train, test = fixed_n_split(n, K, args.n_train, np.random.default_rng([args.seed, n, K, args.n_train, 20261117]),
                                     min_pair=holdout == "fixed_n_mp", info=split_info)
@@ -839,17 +656,17 @@ def main(argv=None):
               "step_tuple": TupleStepReceiver, "tuple_walk": TupleWalkReceiver}[args.receiver]
     receiver = rclass(n, K, V, args.hidden) if args.receiver_cell == "gru" else \
         rclass(n, K, V, args.hidden, cell=args.receiver_cell)
-    L = getattr(receiver, "msg_len", None) or T  # message length (K for step_tuple)
-    if args.algo == "a2c":  # created after the agents: their initialisation is unchanged
+    L = getattr(receiver, "msg_len", None) or T
+    if args.algo == "a2c":
         sender.value, receiver.value = ValueHead(args.hidden), ValueHead(args.hidden)
-    s_times = list(range(T)) if L == T else [0] * L  # the Sender emits m at steps 0..T-1 (tuple: all at 0); reward at T
+    s_times = list(range(T)) if L == T else [0] * L
     opt = {id(m): OPTIMIZERS[args.optimizer](m.parameters(), args.lr) for m in (sender, receiver)}
     curve, train_successes, checkpoints = [], [], {}
     if args.intrinsic in ("ellip", "ellip_ep"):
         bonus = EllipticalBonus(args.hidden, args.int_lambda, args.int_decay, args.intrinsic == "ellip_ep")
     elif args.intrinsic == "count":
         bonus = CountBonus(max(V, n) + 1, T)
-    int_log, int_acc = [], None  # per eval_every window: mean extrinsic / intrinsic return, bonus per step position
+    int_log, int_acc = [], None
     resets = 0
     t0 = time.time()
     for step in range(1, args.updates + 1):
@@ -857,11 +674,11 @@ def main(argv=None):
         o = play(sender, receiver, tasks, n, ends, r_greedy=True if args.receiver_loss == "ce" else None)
         R = o["ok"].all(1).float()
         train_successes.append(int(R.sum()))
-        if args.intrinsic != "none":  # no random draws: the agents' streams are those of the run without it
+        if args.intrinsic != "none":
             b = bonus(receiver.step_h) if args.intrinsic != "count" else bonus(o["syms"], receiver.step_a)
             Rx = R if args.reward == "all" else o["ok"].float().mean(1)
             r_int, G_int = intrinsic_returns(b, args.int_beta)
-            G = Rx[:, None] + G_int  # Receiver's return of each action
+            G = Rx[:, None] + G_int
             adv = Rx - Rx.mean()
             losses = {id(sender): -(adv * o["s_logp"]).mean() - args.entropy * o["s_ent"].mean(),
                       id(receiver): -((G - G.mean(0)) * receiver.step_logp).sum(1).mean()
@@ -885,17 +702,17 @@ def main(argv=None):
             for m, times, ent, strict in ((sender, s_times, o["s_ent"], True), (receiver, receiver.step_t, o["r_ent"], False)):
                 G = stage_returns(times, ends, rj, strict)
                 losses[id(m)] = -((G - G.mean(0)) * m.step_logp).sum(1).mean() - args.entropy * ent.mean()
-        elif args.algo == "reinforce" and args.gamma == 1.0:  # the original update (bit-identical)
+        elif args.algo == "reinforce" and args.gamma == 1.0:
             adv = R - R.mean()
             losses = {id(sender): -(adv * o["s_logp"]).mean() - args.entropy * o["s_ent"].mean(),
                       id(receiver): -(adv * o["r_logp"]).mean() - args.entropy * o["r_ent"].mean()}
-        elif args.algo == "reinforce":  # G_t = gamma^(T-t) R; baseline = its batch mean = gamma^(T-t) mean(R)
+        elif args.algo == "reinforce":
             adv = R - R.mean()
             losses = {}
             for m, times, ent in ((sender, s_times, o["s_ent"]), (receiver, receiver.step_t, o["r_ent"])):
                 c = step_coefs(times, T, args.gamma)
                 losses[id(m)] = -((adv[:, None] * c[None]) * m.step_logp).sum(1).mean() - args.entropy * ent.mean()
-        else:  # A2C: advantages from GAE on each agent's own value head; value loss value_coef * MSE
+        else:
             losses = {}
             for m, times, ent in ((sender, s_times, o["s_ent"]), (receiver, receiver.step_t, o["r_ent"])):
                 v = m.value(m.step_h)
@@ -910,7 +727,7 @@ def main(argv=None):
             checkpoints[step] = {m: {k: v.detach().clone() for k, v in net.state_dict().items()}
                                  for m, net in (("sender", sender), ("receiver", receiver))}
         if args.receiver_reset_every and step % args.receiver_reset_every == 0 and resets < args.receiver_reset_max \
-                and step <= args.updates - args.receiver_reset_every:  # same order as the original: after the update
+                and step <= args.updates - args.receiver_reset_every:
             reinit(receiver)
             opt[id(receiver)] = OPTIMIZERS[args.optimizer](receiver.parameters(), args.lr)
             resets += 1
@@ -932,15 +749,14 @@ def main(argv=None):
               "curve": curve, "train_successes": train_successes, "receiver_resets": resets, "seconds": time.time() - t0}
     if args.intrinsic != "none":
         result["intrinsic_log"] = int_log
-    if holdout == "sum_subset":  # after everything else: the random draws above are unchanged
+    if holdout == "sum_subset":
         rest = [t for t in itertools.product(range(n), repeat=K) if t not in set(train) | set(test)]
         result["unseen_all"] = evaluate(sender, receiver, rest, n, ends, samples=20)
         result["n_unseen_all"] = len(rest)
-    if holdout in ("fixed_n", "fixed_n_mp"):  # split diagnostics (no random draws)
+    if holdout in ("fixed_n", "fixed_n_mp"):
         result["split_info"] = split_info
         result["coverage"] = len(train) / n ** K
         result["value_counts"] = [np.bincount([t[j] for t in train], minlength=n).tolist() for j in range(K)]
-        # attributes that are a function of the others on the training tasks (no two training tasks differ only in it)
         result["functional_attrs"] = no_pair_attrs(train)
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     if args.save_models:

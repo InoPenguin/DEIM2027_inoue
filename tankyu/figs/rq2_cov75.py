@@ -1,16 +1,3 @@
-"""RQ2 figures split by condition (2026-12-01; reads runs only, no training).
-
-    python -m tankyu.figs.rq2_cov75 [--out .../Graph/build/allornothing/rq2_75]
-
-  rq2_cov75    main text: coverage 75 % only; left values n (K = 2, n = 4-7, 12 / 19 / 27 / 37 training pairs), right
-               attributes K (n = 4, K = 2-4, 12 / 48 / 192 training items) = the right halves of rq2_n_combined /
-               rq2_k_combined
-  rq2_fixed12  appendix: 12 training combinations; left n (coverage 75, 48, 33, 24 %), right K (coverage 75, 19, 5 %)
-               = the left halves of the two combined figures
-Same runs, colours, line styles, 95 % t intervals and chance lines (1/n^K) as tankyu/figs/base.py rq2(); PNG
-300 dpi + PDF (TrueType embedded), 17 cm wide. Also writes values.md (every point) and checks it against the RQ2 table
-of Graph/build/allornothing/tables.md.
-"""
 import argparse
 import os
 
@@ -26,7 +13,6 @@ KS = (2, 3, 4)
 KN = {2: 12, 3: 48, 4: 192}
 TABLES = "Graph/build/allornothing/tables.md"
 
-# (title, xs, src(x, sender, game d), chance, xlabel); the x tick labels are the bare n / K
 COV_N = ("values n", NS, lambda n, sn, gd: std(sn, n, gd, S20), [1 / n ** 2 for n in NS],
          "values n (training pairs " + ", ".join(str(N75[n]) for n in NS) + ")")
 COV_K = ("attributes K", KS, lambda K, sn, gd: F.k_src(K, KN[K], sn, gd), [4.0 ** -K for K in KS],
@@ -38,10 +24,8 @@ FIX_K = ("attributes K", KS, lambda K, sn, gd: F.k_src(K, 12, sn, gd), [4.0 ** -
 
 
 def fig2(name, halves, hfrac, out_dir):
-    """two halves of 3 columns (d = 0, 1, 2) x 2 rows (seen, unseen), as figs_1128.rq2_fig with the combined layout;
-    hfrac = height / width (rq2_n_combined: 0.50)"""
     H = 17 * CM * hfrac
-    bot = 0.14 * 0.50 / hfrac  # keep the space for the axis caption and the legend the same in cm
+    bot = 0.14 * 0.50 / hfrac
     with plt.rc_context(RC):
         fig, axes = plt.subplots(2, 6, figsize=(17 * CM, H), sharey=True)
         for h, (title, xs, src, chance, xlabel) in enumerate(halves):
@@ -83,7 +67,6 @@ def table(name, halves):
 
 
 def check_tables():
-    """the RQ2 rows that numbers_rq2 builds now == the rows in tables.md (same values)"""
     V2.T.clear()
     V2.numbers_rq2()
     now = [l for l in V2.T if l.startswith("| ") and "Sender" not in l]

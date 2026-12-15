@@ -1,26 +1,3 @@
-"""Partial reward as the default (request of 2026-12-03; reads runs only, no training).
-
-    python -m tankyu.figs.partial [--out Graph/build/partial] [--only phase,reset,rq2,probe,geometry,paired]
-
-Partial reward = R = (right attributes) / K during training; evaluation unchanged (all attributes right). Both
-sequential, K = 2, coverage 75 % (B.3 split, the same split for the same seed), seeds 1-NR (NR runs per cell, 4 NR per
-point when n = 4-7 are pooled). Run directories (explicit, no remapping):
-  partial         new d 0-3 c75_part_d14; new d 4-7 c75_part_d58 (seeds 1-10) + c75_part_d58b (11-20)
-  all-or-nothing  new d 0-2 c75_seq_d13; d 3 c75_seq_d4; d 4-7 c75_seq_d58 (1-10) + c75_seq_d58b (11-20)
-  partial + reset c75_part_rr_seq (Receiver and its Adam re-initialised after updates 2500, 5000, 7500), new d 0-3
-  RQ2 12 training combinations, partial: n = 4, K = 2 = the partial cell above; n = 5-7 / K = 3, 4: d 0-2 cov_n_part /
-  cov_k_part, d 3-4 f12_part_d45
-Outputs (PNG 300 dpi + PDF):
-  1 rq1_phase_3_1n_part, rq1_phase_all_1n_part   levels as phase_1n.py (C = 12 / 19 / 27 / 37, L4 = k >= 2 and
-                                                  unseen > 1/n), majority of 20 runs
-  2 rq1_reward_reset_part                         left all-or-nothing vs partial (5 Senders, d 0-7), right partial
-                                                  with / without Receiver reset (d 0-3)
-  3 rq2_fixed12_main_part (+ _n_part / _k_part)   d 0-4
-  4 rq3_probe_seq_part                            ingredient / goal probe and interaction share, d 0, succeeded runs
-  5 rq3_geometry_part (+ _all_d)                  linear / non-expansive / orthogonal, n = 4, 5, succeeded runs, d 0-3
-                                                  recomputed from the saved partial-reward models
-  6 tables in values.md (paired differences: pairs = the same (n, seed))
-"""
 import argparse
 import os
 
@@ -41,7 +18,7 @@ from tankyu.figs.base import CM, COLOR, GN, LABEL, LS, MARKER, NS, ORDER, RC, S1
 from tankyu.figs.phase import NR, level_1n
 
 JA = V.JA
-S1120 = range(11, 51)  # seeds 11-50 since 2026-12-10 (x50 grids)
+S1120 = range(11, 51)
 DS = tuple(range(8))
 ND4 = (0, 1, 2, 3)
 OUT = None
@@ -77,7 +54,6 @@ def cell(m, h, N):
     return f"{m:.3f} ± {h:.3f}（{N}）" if N else "—（0）"
 
 
-# ------------------------------------------------------------------------------------------------ 1. phase diagram
 def phase():
     grid, cnt = {}, {}
     for sn in ORDER:
@@ -97,7 +73,6 @@ def phase():
 
 
 def phase_table(grid, cnt, ref=None):
-    """ref: {(sn, n, d): level} to compare with; changed cells are shown as L3→**L4**"""
     for sn in ORDER:
         MD.extend([f"### {JA[sn]}", "", "| n | " + " | ".join(f"d={d}" for d in DS) + " |", "|---|" + "---|" * 8])
         for n in NS:
@@ -128,8 +103,6 @@ def phase_cells(src, level):
 
 
 def phase12():
-    """12 training combinations, partial reward (C = 12): n = 4 = the 75 % cell, n = 5-7 cov_n_part / f12_part_d45 /
-    f12_part_d68. Changed levels against the partial-reward 75 % diagram (rq1_phase_all_1n_part) are marked."""
     g12, c12 = phase_cells(n_src, X.level12)
     g75, _ = phase_cells(lambda n, sn, gd: part(sn, n, gd), level_1n)
     draw_phase(g12, X.LEGEND12, "rq1_phase_3_fixed12_part", "rq1_phase_all_fixed12_part")
@@ -168,10 +141,7 @@ def draw_phase(grid, labels, name3, nameall):
         save(fig, nameall)
 
 
-# ---------------------------------------------------------------------------------- 2. reward and Receiver reset
 def reward_reset():
-    """rq1_reward_reset_part (2026-12-04: partial reward with / without Receiver reset only, d 0-3). The table of
-    all-or-nothing vs partial (d 0-7) is still written to values*.md, not drawn."""
     T = ["## 2. Receiver reset（部分報酬、rq1_reward_reset_part）", "",
          "n=4〜7 をまとめた平均 ± 95% 信頼区間の半幅（t 分布）（試行数）。図は部分報酬での reset の有無のみ"
          "（12/04 の指示）。全か無か vs 部分報酬は表だけ残す。", "",
@@ -223,17 +193,12 @@ def reward_reset():
 
 
 def reset_diff():
-    """2026-12-04, replaces the 10-line rq1_reward_reset_part:
-    A rq1_reset_diff_part        Delta = with - without reset per Sender (5 lines), paired over the same (n, seed)
-                                 (same seed = same 75 % split), mean +- 95 % t interval of the differences, d 0-3
-    B rq1_reset_by_sender_part   one column per Sender, with / without reset (2 lines), absolute accuracy, d 0-3"""
     T = ["## 2b. Receiver reset の差分（部分報酬、rq1_reset_diff_part / rq1_reset_by_sender_part）", "",
          "Δ = reset あり − なし。同じ (n, シード) の対の差（同じシード = 同じ 75% 分割）、n=4〜7 をまとめる。"
          "平均 [95% 区間]（対の数）、† = 区間が 0 をまたぐ。", "",
          "| Sender | 指標 | " + " | ".join(f"d={d}" for d in ND4) + " |", "|---|---|" + "---|" * 4]
     P = {(sn, src.__name__, nd): pooled(src, sn, nd) for sn in ORDER for src in (part, part_rr) for nd in ND4}
     with plt.rc_context(RC):
-        # A: differences
         w = 10 * CM
         fig, ax2 = plt.subplots(2, 1, figsize=(w, w * 0.95), sharex=True)
         for k, sn in enumerate(ORDER):
@@ -259,7 +224,6 @@ def reset_diff():
         fig.legend(handles=hs, loc="lower center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 0.0),
                    handlelength=2.0, columnspacing=0.9)
         save(fig, "rq1_reset_diff_part")
-        # B: small multiples
         w = 17 * CM
         fig, ax = plt.subplots(2, 5, figsize=(w, w * 0.42), sharex=True, sharey=True)
         for j, sn in enumerate(ORDER):
@@ -285,7 +249,6 @@ def reset_diff():
     MD.extend(T + [""])
 
 
-# ----------------------------------------------------------------------------------------------- 3. RQ2 fixed 12
 def n_src(n, sn, gd):
     if n == 4:
         return part(sn, 4, gd)
@@ -318,13 +281,11 @@ def rq2(nds=ND5, tag=""):
               + [""] + mono + [""])
 
 
-# ------------------------------------------------------------------------------------------------------ 4. probe
 def succeeded(sn, nd=0, src=None):
     return {k: r for k, r in pooled(src or part, sn, nd).items() if r["seen"]["both"] >= .9}
 
 
 def probe(src=None, name="rq3_probe_seq_part", rw="部分報酬"):
-    """src None = partial; probe(allr, "rq3_probe_seq", "全か無か") = the all-or-nothing version (2026-12-05)"""
     T = [f"## 4. 位置プローブと交互作用率（{name}）", "",
          f"両者逐次、{rw}、新しい d=0、n=4〜7 をまとめて、成功試行（既知 ≥ 0.9）。平均 ± 95% 信頼区間の半幅。"
          f"成功試行が {V.FEW} 未満の棒はハッチング。", "",
@@ -340,14 +301,14 @@ def probe(src=None, name="rq3_probe_seq_part", rw="部分報酬"):
                 if len(v):
                     V.probe_bar(ax, k, 0.7, v, F.bar_kw(sn), COLOR[sn])
                 few = few or 0 < len(ok) < V.FEW
-                ax.text(k, 1.02, f"{len(ok)} run{'' if len(ok) == 1 else 's'}", ha="center", va="bottom", fontsize=6.5)  # not "n=" (n = recipe types)
+                ax.text(k, 1.02, f"{len(ok)} run{'' if len(ok) == 1 else 's'}", ha="center", va="bottom", fontsize=6.5)
             ax.set_title(lab.replace("\n", " "), fontsize=9)
             F.bar_ax(ax)
             ax.set_ylim(0, 1.12)
             ax.set_xticks(range(5), ["GRU", "GRU\n(input\nonce)", "Linear", "Non-\nexpans.\nlinear", "Ortho-\ngonal"],
                           fontsize=7)
         fig.tight_layout(rect=(0, 0.1 if few else 0, 1, 1), w_pad=0.6)
-        if few:  # the hatch legend only when some bar has 1 .. FEW-1 succeeded runs (GRU (input once) is grey by style)
+        if few:
             hs = [Patch(facecolor="white", edgecolor="#444444", hatch="////", lw=0.6, label=f"< {V.FEW} succeeded runs")]
             fig.legend(handles=hs, loc="lower center", frameon=False, bbox_to_anchor=(0.5, 0.0), fontsize=8)
         save(fig, name)
@@ -361,7 +322,6 @@ def probe(src=None, name="rq3_probe_seq_part", rw="部分報酬"):
     MD.extend(T + [""])
 
 
-# --------------------------------------------------------------------------------------------------- 5. geometry
 def geometry_runs():
     from tankyu.figs.lib.geometry import RANDOM_COS, geometry
     R, miss = [], []
@@ -430,7 +390,6 @@ def geometry():
     MD.extend(T + [""])
 
 
-# ---------------------------------------------------------------------------------------------------- 6. paired
 def paired():
     T = ["## 6. シードごとに対にした差（部分報酬、網羅率 75%、n=4〜7）", "",
          "対 = 同じ (n, シード)。平均の差 [95% 信頼区間]（対の数）、t 分布。**†** = 区間が 0 をまたぐ。", ""]
@@ -451,9 +410,9 @@ def paired():
 
 PARTS = {"phase": phase, "reset": reward_reset, "rq2": rq2, "probe": probe, "geometry": geometry, "paired": paired,
          "phase12": phase12, "reset_diff": reset_diff,
-         "probe_all": lambda: probe(allr, "rq3_probe_seq", "全か無か"),  # all-or-nothing version, use with --out
-         "rq2_d02": lambda: rq2((0, 1, 2), "_d02")}  # interim RQ2 before f12_part_d45 (2026-12-04)
-DEFAULT = [k for k in PARTS if k not in ("phase12", "rq2_d02", "reset_diff", "probe_all")]  # phase12 needs f12_part_d68 (2026-12-04): run with --only phase12
+         "probe_all": lambda: probe(allr, "rq3_probe_seq", "全か無か"),
+         "rq2_d02": lambda: rq2((0, 1, 2), "_d02")}
+DEFAULT = [k for k in PARTS if k not in ("phase12", "rq2_d02", "reset_diff", "probe_all")]
 
 
 def main():

@@ -1,23 +1,3 @@
-"""Geometry of the task codes of the linear-state Senders over time (added 2026-11-16; no training).
-
-    python -m tankyu.figs.lib.geometry --root <run JSONs> --models <root>[,<root>...] [--out results/geometry]
-    python -m tankyu.figs.lib.geometry --root <run JSONs> --rerun results/toy_models      # see below
-
-State of a linear-state Sender at step t for the task (a, b): h_t = A^t (W_1 e_a + W_2 e_b), t = 0 .. 2d - 1 (the steps
-at which a symbol is read out). Per run and per t:
-  cos    mean over all pairs (a < a') and (b < b') of |cos( A^t W_1 (e_a - e_a'), A^t W_2 (e_b - e_b') )|; 0 = the
-         ingredient differences are orthogonal to the goal differences
-  norm   mean norm of the ingredient differences, and of the goal differences
-Runs: K = 2, n = 4, 5, d = 1-3, linear / non-expansive linear / orthogonal Senders, seeds 1-20 (the fig_rq2_delay runs),
-succeeded (seen >= 0.9) runs only; also split into generalized (unseen >= 0.5) and not generalized (unseen < 0.5).
-For two random directions in 64 dimensions the expected |cos| is 0.100 (RANDOM_COS).
-
-Models: the original runs of the linear / non-expansive linear Senders did not save their models. --rerun re-runs the
-succeeded ones with the same command and seed plus --save_models (which does not touch the random draws) and checks
-every re-run against its original JSON (tankyu/figs/lib/verify.py compare). The orthogonal Senders' models are those saved
-the same way on 2026-11-15 (tankyu2026 Graph/2026-11-15/repro).
-Writes <out>/result.txt, data.json (all per-step and per-run values), fig_geometry_time.png / .pdf.
-"""
 import argparse
 import json
 import math
@@ -31,7 +11,7 @@ import tankyu.figs.lib.analysis as an
 
 SENDERS = ("linear", "spec", "orth")
 NS, DS, SEEDS = (4, 5), (1, 2, 3), range(1, 21)
-RANDOM_COS = math.gamma(32) / (math.sqrt(math.pi) * math.gamma(32.5))  # E|cos| of two random directions, 64-d
+RANDOM_COS = math.gamma(32) / (math.sqrt(math.pi) * math.gamma(32.5))
 lines = []
 
 
@@ -72,9 +52,8 @@ def rerun(root, dest, workers):
 
 
 def geometry(snd, n, steps):
-    """per step t = 0 .. steps - 1: mean |cos| over (ingredient pair, goal pair), mean norm of each kind of difference"""
     with torch.no_grad():
-        W = snd.embed.weight.numpy().astype(np.float64)  # (hidden, 2 n)
+        W = snd.embed.weight.numpy().astype(np.float64)
         A = snd.A.weight.numpy().astype(np.float64)
     pairs = [(i, j) for i in range(n) for j in range(i + 1, n)]
     D1 = np.stack([W[:, i] - W[:, j] for i, j in pairs], 1)
@@ -116,7 +95,6 @@ def collect(model_roots):
 
 
 def agg(rs, key):
-    """mean and SD (ddof 1) over runs, per step"""
     x = np.array([r[key] for r in rs])
     return x.mean(0).tolist(), (x.std(0, ddof=1) if len(x) > 1 else np.zeros(x.shape[1])).tolist()
 

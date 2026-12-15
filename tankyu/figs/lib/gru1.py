@@ -1,16 +1,3 @@
-"""Input-once GRU Sender on every toy condition the paper runs the GRU Sender in (2026-11-17; no training).
-
-    python -m tankyu.figs.lib.gru1 --root <original run JSONs> [--gru1 results/toy] [--out results/gru1_all]
-
-The four Senders' runs are read from --root exactly as tankyu/figs/lib/analysis.py reads them; the input-once GRU's from
---gru1 (grids gru1_s1_20, gru1_seq_s1_20, gru1_seq_d48, gru1_opt_sgd, gru1_rq3 of tankyu/toy/grids.py). Output:
-  J1  d = 1 (table 2): n | Sender | seen | unseen (mean ± SD, ddof 1, seeds 1-20) | successes .9
-  J2  optimizers (table 4): n | Sender | Adam / SGD | successes .9 | unseen of succeeded (seeds 1-10)
-  J3  table 5's aggregation (12 cells n x d, d = 1-3) for seeds 11-20 (= linctl_prereg, the table's runs) and 1-10
-  J4  structure (table 3): d = 1, n pooled, seeds 1-20, succeeded runs
-  J5  every plotted cell: GRU vs input-once GRU vs linear (K = 2 d = 1-3, RQ3, phase diagram)
-  figures fig_rq2_delay_nodots_gru1, fig_rq3_attributes_nodots_s20_k2-4_gru1, f14_levels_compact_nonote_gru1
-"""
 import argparse
 import json
 import os
@@ -213,7 +200,7 @@ def main():
     p.add_argument("--out", default="results/gru1_all")
     a = p.parse_args()
     an.R, G1, an.OUT = a.root.rstrip("/"), a.gru1.rstrip("/"), a.out
-    an.path, an.path3 = path, path3  # analysis.k2 / kn3 resolve these at call time
+    an.path, an.path3 = path, path3
     os.makedirs(a.out, exist_ok=True)
     res = dict(j1=j1(), j2=j2(), j3=j3(), j4=j4(), j5=figures_and_j5())
     with open(f"{a.out}/result.txt", "w") as f:
