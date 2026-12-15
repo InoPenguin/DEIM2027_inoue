@@ -75,18 +75,15 @@ def c75(n, sn, reset=False):
     return cond_name(n, 2, N75[n], sn, reset)
 
 
-# 両者逐次・網羅率 75% の結果ファイル
-def std(sn, n, gd, seeds=None, reward="all"):
-    if reward == "partial":
-        g = "c75_part_d14" if gd <= 4 else "c75_part_d58"
-    else:
-        g = "c75_seq_d13" if gd <= 3 else ("c75_seq_d4" if gd == 4 else "c75_seq_d58")
-    return pn(g, c75(n, sn), gd, seeds or seeds_of(gd))
+# 網羅率 75% の結果ファイル（reward="partial" なら部分報酬、reset=True なら Receiver reset あり）
+def std(sn, n, gd, seeds=S50, reward="all", reset=False):
+    grid = ("partial_" if reward == "partial" else "") + "cov75" + ("_reset" if reset else "")
+    return pn(grid, c75(n, sn, reset), gd, seeds)
 
 
-# 両者逐次・網羅率 75% の結果ファイル（reset=True なら Receiver reset あり）
+# 全か無か・網羅率 75% の結果ファイル（reset=True なら Receiver reset あり）
 def cond(sn, n, gd, reset=False):
-    return pn("c75_rr_seq", c75(n, sn, True), gd) if reset else std(sn, n, gd)
+    return std(sn, n, gd, reset=reset)
 
 
 # 結果ファイルを読む（無いものは除く）
@@ -211,18 +208,20 @@ def draw_phase(grid, labels, out_dir, name3, nameall):
         save_to(fig, out_dir, nameall)
 
 
-# 学習 12 通り固定で n を変える条件の結果ファイル
-def n12_src(n, sn, gd):
-    return pn("cov_n", cond_name(n, 2, 12, sn), gd)
+# 学習 12 通り固定で n を変える条件の結果ファイル（n = 4 は網羅率 75% と同じ条件）
+def n12_src(n, sn, gd, reward="all"):
+    if n == 4:
+        return std(sn, 4, gd, reward=reward)
+    return pn(("partial_" if reward == "partial" else "") + "fixed12_n", cond_name(n, 2, 12, sn), gd)
 
 
-# K を変える条件の結果ファイル
-def k_src(K, N, sn, gd):
+# K を変える条件の結果ファイル（学習 N = 12 か網羅率 75%、K = 2 は n = 4 の条件）
+def k_src(K, N, sn, gd, reward="all"):
     if K == 2:
-        return n12_src(4, sn, gd) if N == 12 else std(sn, 4, gd, S50)
+        return std(sn, 4, gd, reward=reward)
     if N == 12:
-        return pn("cov_k", cond_name(4, K, 12, sn), gd)
-    return pn("c75_k_d2" if gd == 2 else "e3_cov", cond_name(4, K, N, sn), gd)
+        return pn(("partial_" if reward == "partial" else "") + "fixed12_K", cond_name(4, K, 12, sn), gd)
+    return pn("cov75_K", cond_name(4, K, N, sn), gd)
 
 
 # RQ2 の折れ線（列 = d）

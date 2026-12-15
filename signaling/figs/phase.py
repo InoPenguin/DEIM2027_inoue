@@ -4,7 +4,6 @@ import os
 import numpy as np
 
 import signaling.figs.base as F
-import signaling.figs.allornothing as V
 
 from signaling.figs.base import N75, NS, ORDER, maj, runs
 
@@ -27,7 +26,7 @@ def collect():
     for sn in ORDER:
         for n in NS:
             for nd in DS:
-                rs = list(runs(V.std20(sn, n, nd + 1)).values())
+                rs = list(runs(F.std(sn, n, nd + 1)).values())
                 assert len(rs) == NR, (sn, n, nd, len(rs))
                 R[(sn, n, nd)] = rs
     return R

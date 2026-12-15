@@ -13,8 +13,7 @@ import signaling.figs.rq2_fixed12 as X
 import signaling.figs.base as F
 import signaling.figs.allornothing as V
 from signaling.figs.base import load, load_sender, maj
-from signaling.toy.grids import cond_name
-from signaling.figs.base import CM, COLOR, LABEL, LS, MARKER, NS, ORDER, RC, S10, S50, c75, ci, pn, runs, vals
+from signaling.figs.base import CM, COLOR, LABEL, LS, MARKER, NS, ORDER, RC, ci, runs, vals
 from signaling.figs.phase import LEGEND, level_1n
 
 DS = tuple(range(8))
@@ -24,19 +23,17 @@ OUT = None
 
 # 部分報酬・両者逐次の結果ファイル
 def part(sn, n, gd):
-    if gd <= 4:
-        return pn("c75_part_d14", c75(n, sn), gd, S50)
-    return {**pn("c75_part_d58", c75(n, sn), gd, S10), **pn("c75_part_d58b", c75(n, sn), gd, V.S11_50)}
+    return F.std(sn, n, gd, reward="partial")
 
 
 # 全か無か・両者逐次の結果ファイル
 def allr(sn, n, gd):
-    return V.std20(sn, n, gd)
+    return F.std(sn, n, gd)
 
 
 # 部分報酬・Receiver reset の結果ファイル
 def part_rr(sn, n, gd):
-    return pn("c75_part_rr_seq", c75(n, sn, True), gd, S50)
+    return F.std(sn, n, gd, reward="partial", reset=True)
 
 
 # n = 4–7 をまとめて読む
@@ -166,18 +163,12 @@ def reset_diff():
 
 # 学習 12 通り固定で n を変える条件の結果ファイル（部分報酬）
 def n_src(n, sn, gd):
-    if n == 4:
-        return part(sn, 4, gd)
-    if gd <= 3:
-        return pn("cov_n_part", cond_name(n, 2, 12, sn), gd)
-    return pn("f12_part_d45" if gd <= 5 else "f12_part_d68", cond_name(n, 2, 12, sn), gd)
+    return F.n12_src(n, sn, gd, reward="partial")
 
 
 # 学習 12 通り固定で K を変える条件の結果ファイル（部分報酬）
 def k_src(K, sn, gd):
-    if K == 2:
-        return n_src(4, sn, gd)
-    return pn("cov_k_part" if gd <= 3 else "f12_part_d45", cond_name(4, K, 12, sn), gd)
+    return F.k_src(K, 12, sn, gd, reward="partial")
 
 
 ND5 = (0, 1, 2, 3, 4)

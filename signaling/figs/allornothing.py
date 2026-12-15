@@ -7,28 +7,17 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
 
 import signaling.figs.base as F
-from signaling.figs.base import (CM, COLOR, LABEL, LS, MARKER, NS, ORDER, RC, S10, S50, bar_ax, bar_kw,
-                                  c75, ci, cond, inter_of, legend_below, out, pn, pooled, probe_of, runs,
-                                  sender_handles, std, style_ax, vals)
+from signaling.figs.base import CM, RC, ci, inter_of, legend_below, probe_of, sender_handles
 
 BASE_OUT = "Graph/build/base"
-S11_50 = range(11, 51)
 FEW = 3
 
 
 # 図を PNG で保存
 def save(fig, name):
     F.save_to(fig, F.OUT, name)
-
-
-# 両者逐次の結果ファイル（ゲームの d = 5–8 は d58 と d58b を合わせる）
-def std20(sn, n, gd):
-    if gd <= 4:
-        return std(sn, n, gd, S50)
-    return {**pn("c75_seq_d58", c75(n, sn), gd, S10), **pn("c75_seq_d58b", c75(n, sn), gd, S11_50)}
 
 
 METS = (("Ingredient\nprobe (unseen)", lambda r: probe_of(r, "ing")),

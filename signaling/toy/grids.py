@@ -32,36 +32,26 @@ K12 = [(4, K, 12) for K in (3, 4)]
 K75 = [(4, 3, 48), (4, 4, 192)]
 
 S50, S20, S10 = range(1, 51), range(1, 21), range(1, 11)
-D13, D14, D58 = [1, 2, 3], [1, 2, 3, 4], [5, 6, 7, 8]
-BASE = ["--updates", "10000", "--eval_every", "500"]
-SAVE = BASE + ["--save_models"]
+D13, D14, D15, D18 = range(1, 4), range(1, 5), range(1, 6), range(1, 9)
+SAVE = ["--updates", "10000", "--eval_every", "500", "--save_models"]
 PART = SAVE + ["--reward", "partial"]
 
+# グリッド名 → (条件, ゲームの d, シード, 共通の引数)。cov75 = 網羅率 75%、fixed12 = 学習 12 通り固定、_n / _K = n / K を変える、
+# _reset = Receiver reset あり、partial_ = 部分報酬、optimizer_ = 最適化手法の比較
 GRIDS = {
-    "c75_seq_d13": (conds(C75), D13, S50, SAVE),
-    "c75_seq_d4": (conds(C75), [4], S50, SAVE),
-    "c75_seq_d58": (conds(C75), D58, S10, SAVE),
-    "c75_seq_d58b": (conds(C75), D58, range(11, 51), SAVE),
-    "c75_rr_seq": (conds(C75, rr=True), D14, S50, SAVE),
-    "c75_k_d2": (conds(K75), [2], S20, SAVE),
-    "e3_cov": (conds(K75), [1, 3], S20, SAVE),
-    "cov_n": (conds([(4, 2, 12)] + N12), D13, S50, BASE),
-    "cov_k": (conds(K12), D13, S50, BASE),
-    "f12_d4": (conds(N12 + K12), [4], S50, SAVE),
-    "f12_d58": (conds(N12), D58, S50, SAVE),
-    "f12_d5k": (conds(K12), [5], S50, SAVE),
-    "c75_part_d14": (conds(C75), D14, S50, PART),
-    "c75_part_d58": (conds(C75), D58, S10, PART),
-    "c75_part_d58b": (conds(C75), D58, range(11, 51), PART),
-    "c75_part_rr_seq": (conds(C75, rr=True), D14, S50, PART),
-    "cov_n_part": (conds(N12), D13, S50, PART),
-    "cov_k_part": (conds(K12), D13, S50, PART),
-    "f12_part_d45": (conds(N12 + K12), [4, 5], S50, PART),
-    "f12_part_d68": (conds(N12), [6, 7, 8], S50, PART),
+    "cov75": (conds(C75), D18, S50, SAVE),
+    "cov75_reset": (conds(C75, rr=True), D14, S50, SAVE),
+    "cov75_K": (conds(K75), D13, S20, SAVE),
+    "fixed12_n": (conds(N12), D18, S50, SAVE),
+    "fixed12_K": (conds(K12), D15, S50, SAVE),
+    "partial_cov75": (conds(C75), D18, S50, PART),
+    "partial_cov75_reset": (conds(C75, rr=True), D14, S50, PART),
+    "partial_fixed12_n": (conds(N12), D18, S50, PART),
+    "partial_fixed12_K": (conds(K12), D15, S50, PART),
 }
 for _o, _lr in {"adamw": "0.001", "sgd": "1", "sgdm": "0.1", "rmsprop": "0.003"}.items():
     _s = ("gru", "orth", "linear", "spec") + (("gru1",) if _o == "sgd" else ())
-    GRIDS[f"c75_opt_{_o}"] = (conds(C75, _s), [1], S10, SAVE + ["--optimizer", _o, "--lr", _lr])
+    GRIDS[f"optimizer_{_o}"] = (conds(C75, _s), [1], S10, SAVE + ["--optimizer", _o, "--lr", _lr])
 
 
 # 試行の重さの目安（重いものから先に流す）
