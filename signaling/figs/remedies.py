@@ -40,7 +40,7 @@ def remedies_v2(out_dir):
                                    elinewidth=0.7, mfc=COLOR[sn] if rst else "white")
         for sn in ("gru", "orth"):
             for rew in ("all", "partial"):
-                D = [{(n, s): r for n in NS for s, r in runs(std(sn, n, nd + 1, F.seeds_of(nd + 1), reward=rew)).items()} for nd in xs_r]
+                D = [{(n, s): r for n in NS for s, r in runs(std(sn, n, nd + 1, reward=rew)).items()} for nd in xs_r]
                 for i, key in enumerate(("seen", "unseen")):
                     mh = [ci(vals(r, key)) for r in D]
                     off = -0.06 if sn == "gru" else 0.06

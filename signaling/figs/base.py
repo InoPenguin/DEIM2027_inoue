@@ -19,7 +19,7 @@ from signaling.toy.models import make_sender
 NEW, OUT = "results/toy", None
 ORDER = ("gru", "gru1", "linear", "spec", "orth")
 NS = (4, 5, 6, 7)
-S50, S10 = range(1, 51), range(1, 11)
+S50 = range(1, 51)
 LABEL = {"gru": "GRU", "linear": "Linear", "spec": "Non-expansive linear", "orth": "Orthogonal",
          "gru1": "GRU (input once)"}
 TITLE = {"gru": "GRU Sender", "gru1": "GRU Sender (input once)", "linear": "Linear Sender",
@@ -63,11 +63,6 @@ def maj(lv):
 # グリッド・条件・ゲームの d・シードから結果ファイルの場所
 def pn(grid, cond, gd, seeds=S50):
     return {s: f"{NEW}/{grid}/{cond}/delay{gd}_seed{s}.json" for s in seeds}
-
-
-# ゲームの d ごとのシード
-def seeds_of(gd):
-    return S50 if gd <= 4 else S10
 
 
 # 網羅率 75% の条件名（reset=True なら Receiver reset あり）
